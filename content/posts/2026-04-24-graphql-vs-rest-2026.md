@@ -75,7 +75,7 @@ REST에서 이 문제를 해결하려면 `?fields=id,title,author` 같은 쿼리
 
 사용자 목록을 보여주는데 응답에 `address`, `preferences`, `activityLog` 같은 필드가 딸려 온다. 모바일 데이터를 쓰는 사용자에게는 직접적인 손해다.
 
-Shopify는 모바일 앱을 GraphQL로 전환한 후 API 응답 크기를 최대 75% 줄였다고 발표했다. 숫자는 도메인마다 다르지만, 언더패칭(필요한 데이터를 얻기 위한 다중 요청)과 오버패칭(불필요한 데이터 전송) 모두 GraphQL이 구조적으로 해결한다.
+응답 크기 감소율은 스키마와 선택한 필드에 따라 달라지며 이 글에서는 측정하지 않았다.  언더패칭(필요한 데이터를 얻기 위한 다중 요청)과 오버패칭(불필요한 데이터 전송) 모두 GraphQL이 구조적으로 해결한다.
 
 ### 복잡한 중첩 관계 데이터
 
@@ -104,6 +104,8 @@ query UserDashboard($userId: ID!) {
 }
 ```
 
+파일 업로드는 signed URL로 객체 저장소에 직접 전송하는 방식도 사용할 수 있다. GraphQL 자체가 multipart 업로드를 요구하지는 않는다.
+
 ## GraphQL의 숨겨진 비용
 
 GraphQL을 선택하기 전에 반드시 따져봐야 할 것들이다.
@@ -124,23 +126,25 @@ const resolvers = {
 // DataLoader로 해결: 같은 이벤트 루프에서 발생한 요청을 배치 처리
 import DataLoader from 'dataloader'
 
-const userLoader = new DataLoader(async (ids) => {
+// 요청마다 생성하고 context에 넣는다. 전역 캐시는 사용자 간 데이터를 섞을 수 있다.
+function createUserLoader() { return new DataLoader(async (ids) => {
   const users = await db.user.findMany({ where: { id: { in: ids } } })
-  return ids.map(id => users.find(u => u.id === id))
-})
+  const byId = new Map(users.map(u => [u.id, u]))
+  return ids.map(id => byId.get(id) ?? null)
+}) }
 
 const resolvers = {
   Post: {
-    author: (post) => userLoader.load(post.authorId) // 배치로 묶임
+    author: (post, args, ctx) => ctx.userLoader.load(post.authorId) // 배치로 묶임
   }
 }
 ```
 
-DataLoader로 해결은 되지만, 이걸 모든 resolver에 적용해야 한다. 팀이 인지하지 못하면 프로덕션에서 쿼리 폭발을 만날 수 있다.
+DataLoader로 해결은 되지만, 관계 조회 등 중복 I/O가 발생하는 resolver에 선택적으로 적용한다. 팀이 인지하지 못하면 프로덕션에서 쿼리 폭발을 만날 수 있다.
 
-### HTTP 캐싱 불가
+### HTTP 캐싱의 추가 설계
 
-GraphQL은 단일 엔드포인트에 POST로 쿼리를 보낸다. CDN이 POST 바디를 기준으로 캐싱하지 않기 때문에, 같은 데이터를 요청해도 매번 서버까지 도달한다. Persisted Query나 GET 방식으로 캐싱을 구현할 수 있지만, 추가 설정이 필요하다.
+GraphQL의 HTTP 전송에서 POST를 사용하는 경우가 많다. query는 GET으로 전송할 수도 있다. CDN이 POST 바디를 기준으로 캐싱하지 않기 때문에, 같은 데이터를 요청해도 매번 서버까지 도달한다. Persisted Query나 GET 방식으로 캐싱을 구현할 수 있지만, 추가 설정이 필요하다.
 
 ### 스키마 관리 오버헤드
 
@@ -167,7 +171,7 @@ query {
 }
 ```
 
-서버가 무한 중첩 쿼리를 처리하다가 다운된다. 쿼리 복잡도 제한(query complexity limit)과 깊이 제한을 반드시 설정해야 한다.
+위의 `...`는 생략 표기로 그대로 실행할 수 있는 GraphQL 문법이 아니다. 유효하지만 깊고 넓은 유한 쿼리도 서버 자원을 소진할 수 있다. 순환 fragment는 GraphQL 검증 규칙에서 거절된다. 쿼리 복잡도 제한(query complexity limit)과 깊이 제한을 반드시 설정해야 한다.
 
 ## 2026년 현황: tRPC의 등장
 
@@ -192,7 +196,7 @@ const user = await trpc.user.getById.query({ id: '123' })
 // user의 타입은 서버 DB 쿼리 결과에서 자동으로 추론됨
 ```
 
-tRPC는 백엔드와 프론트엔드를 같은 팀이 관리하는 경우에 한해 REST와 GraphQL의 중간 지점을 채운다. 서드파티 API, 다른 언어 클라이언트, 외부 공개 API에는 쓸 수 없다.
+tRPC는 백엔드와 프론트엔드를 같은 팀이 관리하는 경우에 한해 REST와 GraphQL의 중간 지점을 채운다. 다른 언어에서도 HTTP 프로토콜을 구현해 호출할 수 있지만 TypeScript의 자동 타입 공유 이점은 줄어든다. 외부 공개 API에서는 계약 문서와 비 TypeScript 클라이언트 지원을 별도로 설계해야 한다.
 
 GraphQL Federation은 엔터프라이즈에서 계속 채택이 늘고 있다. 팀마다 독립적으로 서브그래프를 관리하고, Gateway에서 통합하는 방식이다. 마이크로서비스 환경에서 BFF(Backend for Frontend) 없이 클라이언트에 단일 GraphQL 인터페이스를 제공하려는 곳에서 선택한다.
 

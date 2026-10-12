@@ -20,6 +20,7 @@ type IncomingMessage struct {
     UserID         string
     ConversationID string
     MessageID      string
+    ThreadID       string
     Text           string
 }
 

@@ -84,6 +84,8 @@ PENDING -> PUBLISHING -> PUBLISHED
                   └──> FAILED -> PUBLISHING -> PUBLISHED
 ```
 
+claim은 원자적으로 수행하고 만료 시각과 소유 토큰을 저장한다. 프로세스 종료로 PUBLISHING에 남은 행은 lease 만료 후 재선점한다. 완료·실패 갱신은 소유 토큰이 일치할 때만 허용한다. lease가 만료돼도 이전 발행 호출이 끝날 수 있으므로 중복 발행은 남는다.
+
 publisher는 한 번에 일정 개수만 가져와 발행한다. 발행에 성공하면 `PUBLISHED`로 바꾼다. 실패하면 `FAILED`로 남기고 다음 루프에서 다시 시도한다.
 
 ## 중복 발행을 전제로 consumer 만들기
@@ -115,7 +117,7 @@ type Repository interface {
 }
 
 type Queue interface {
-    Publish(ctx context.Context, typ string, payload []byte) error
+    Publish(ctx context.Context, eventID int64, typ string, payload []byte) error
 }
 
 type Service struct {
@@ -142,7 +144,7 @@ func (s *Service) PublishPending(ctx context.Context) error {
     }
 
     for _, event := range events {
-        if err := s.queue.Publish(ctx, event.Type, event.Payload); err != nil {
+        if err := s.queue.Publish(ctx, event.ID, event.Type, event.Payload); err != nil {
             _ = s.repo.MarkFailed(ctx, event.ID, err.Error())
             continue
         }
@@ -153,6 +155,10 @@ func (s *Service) PublishPending(ctx context.Context) error {
     return nil
 }
 ```
+
+예제 인터페이스는 lease와 소유 토큰을 생략했다. `ClaimPending`은 FAILED 재시도와 만료된 PUBLISHING 복구까지 포함해야 한다. `WithTx` 내부의 두 저장도 반드시 같은 DB 트랜잭션을 사용해야 한다. 상태 전이와 이벤트 생성은 재호출 시 중복 이벤트가 생기지 않도록 조건부 갱신이나 업무 이벤트 unique 키로 보호한다.
+
+큐에는 Outbox의 안정적인 event ID를 함께 전송한다. 소비자의 중복 처리 기록과 업무 변경은 같은 트랜잭션에 저장한다.
 
 이 코드는 메시지 발행을 완벽히 한 번만 보장하지 않는다. 분산 시스템에서 중복 전달 가능성은 남는다. 그래서 consumer는 멱등해야 한다.
 

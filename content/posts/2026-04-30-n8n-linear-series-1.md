@@ -6,7 +6,7 @@ category: "트렌드"
 tags: ["n8n", "linear", "automation", "workflow", "self-hosted", "developer-tools"]
 description: "Zapier 대신 n8n을, Jira 대신 Linear를 고른 이유. Docker로 n8n을 띄우고 GitHub PR을 Linear 이슈에 자동 연결하기까지 실제로 겪은 시행착오를 기록한다."
 ---
-개발팀 워크플로우 자동화를 시작하면서 두 가지 결정을 동시에 내렸다. 자동화 플랫폼은 n8n, 이슈 트래커는 Linear. 둘 다 이미 쓰는 팀이 많았지만 우리 팀은 처음이었다. 이 글은 왜 골랐는지, 어떻게 세팅했는지, 어디서 막혔는지를 순서대로 적은 기록이다. 튜토리얼이 아니라 도입 경험기다.
+개발팀 워크플로우 자동화를 시작하면서 두 가지 결정을 동시에 내렸다. 자동화 플랫폼은 n8n, 이슈 트래커는 Linear. 둘 다 이미 쓰는 팀이 많았지만 우리 팀은 처음이었다. 도입 절차를 정리한 초안이다. 본문의 개인·팀 경험은 원자료 확인 전이며, 공개용 환경에서 재현한 결과는 아니다.
 
 ## 왜 n8n인가
 
@@ -14,11 +14,11 @@ Zapier와 Make(구 Integromat)로 시작하지 않은 이유는 단순하다. �
 
 Zapier는 태스크 수 기반 요금제다. 자동화가 복잡해질수록, 실행 횟수가 늘어날수록 비용이 선형으로 올라간다. 소규모 팀이 단순한 알림 자동화 정도에 쓰기에는 괜찮지만, 슬랙 메시지 하나하나를 DB에 쌓거나 PR 이벤트마다 여러 단계를 거치는 워크플로우를 만들면 금방 한계가 온다. Make는 Zapier보다 유연하고 요금도 합리적이지만, 구조가 복잡해지면 시각적 편집기가 오히려 관리를 어렵게 만든다는 느낌을 받았다.
 
-n8n은 self-hosted로 돌리면 실행량 제한이 없다. 서버 비용만 내면 된다. 우리 팀은 이미 VPS를 운영하고 있었으니 추가 비용이 거의 없었다. n8n Cloud를 쓰면 매달 요금이 나오지만, Docker로 직접 띄우는 경로가 있기 때문에 선택의 여지가 있다.
+n8n은 self-hosted로 돌리면 실행량 제한이 없다. Community Edition의 라이선스 허용 범위를 확인하고 서버·DB·백업·운영 비용을 계산해야 한다. 유료 기능은 별도 계약 대상이다. 우리 팀은 이미 VPS를 운영하고 있었으니 추가 비용이 거의 없었다. n8n Cloud를 쓰면 매달 요금이 나오지만, Docker로 직접 띄우는 경로가 있기 때문에 선택의 여지가 있다.
 
-데이터 주권도 이유 중 하나였다. 슬랙 메시지, PR 코멘트, 내부 이슈 데이터가 제3자 SaaS 서버를 통과하는 게 불편하다. 아직 규제 요건이 빡빡하지 않더라도, 사내 데이터 흐름을 우리 인프라 안에서만 처리한다는 원칙을 지키고 싶었다. n8n을 직접 띄우면 그게 가능하다.
+데이터 주권도 이유 중 하나였다. 슬랙 메시지, PR 코멘트, 내부 이슈 데이터가 제3자 SaaS 서버를 통과하는 게 불편하다. 아직 규제 요건이 빡빡하지 않더라도, 사내 데이터 흐름을 우리 인프라 안에서만 처리한다는 원칙을 지키고 싶었다. self-hosting은 워크플로 실행 환경을 직접 운영한다는 뜻이다. Slack·GitHub·Linear와 외부 모델 API를 호출하면 해당 데이터는 여전히 외부 서비스로 전송된다.
 
-결정적인 건 Code 노드였다. n8n에는 JavaScript를 직접 실행할 수 있는 Code 노드가 있다. GUI로 노드를 연결하다가 표현할 수 없는 로직이 생기면 코드로 짜면 된다. Zapier의 "Code by Zapier"도 있지만 지원하는 라이브러리가 제한적이고, Make의 커스텀 함수는 표현력이 더 떨어진다. n8n Code 노드는 Node.js 환경에서 `require`로 외부 패키지를 불러올 수도 있다. 개발자 입장에서 막히면 코드로 뚫을 수 있다는 옵션이 있는 것과 없는 것의 차이는 크다.
+결정적인 건 Code 노드였다. n8n에는 JavaScript를 직접 실행할 수 있는 Code 노드가 있다. GUI로 노드를 연결하다가 표현할 수 없는 로직이 생기면 코드로 짜면 된다. Zapier의 "Code by Zapier"도 있지만 지원하는 라이브러리가 제한적이고, Make의 커스텀 함수는 표현력이 더 떨어진다. self-hosted Code 노드에서 외부 패키지를 쓰려면 해당 실행 환경에 패키지를 설치하고 모듈 허용 설정을 해야 한다. task runner를 분리했다면 runner 쪽 설정과 파일 접근도 확인한다. 개발자 입장에서 막히면 코드로 뚫을 수 있다는 옵션이 있는 것과 없는 것의 차이는 크다.
 
 ## 왜 Linear인가
 
@@ -34,7 +34,7 @@ GitHub 연동이 기본으로 잘 돼 있다. PR 제목에 이슈 ID를 넣으�
 
 ## 초기 세팅: n8n Docker Compose로 띄우기
 
-로컬에서 먼저 검증하고 서버에 올리는 순서로 진행했다. n8n 공식 문서에 Docker Compose 가이드가 잘 정리되어 있어서 기본 세팅은 어렵지 않다. 현재 stable 버전은 2.18.5다.
+로컬에서 먼저 검증하고 서버에 올리는 순서로 진행했다. n8n 공식 문서에 Docker Compose 가이드가 잘 정리되어 있어서 기본 세팅은 어렵지 않다. `stable` 태그는 시간이 지나면 다른 버전을 가리킨다. 재현할 때에는 검증한 버전 또는 이미지 digest로 고정한다.
 
 `docker-compose.yml`:
 
@@ -53,7 +53,7 @@ services:
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - N8N_RUNNERS_ENABLED=true
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
-      - WEBHOOK_URL=https://n8n.yourdomain.com
+      - WEBHOOK_URL=https://n8n.example.com
     volumes:
       - n8n_data:/home/node/.n8n
 
@@ -83,9 +83,13 @@ n8n 워크플로우 구조는 다음과 같다.
 Code 노드에서 이슈 ID를 추출하는 부분:
 
 ```javascript
-const body = $input.item.json.body.pull_request.body || '';
-const title = $input.item.json.body.pull_request.title || '';
-const prUrl = $input.item.json.body.pull_request.html_url;
+// Run Once for All Items, 입력 1개 기준. 트리거 종류에 따라 payload 위치를 정규화한다.
+const input = $input.first().json;
+const event = input.body?.pull_request ? input.body : input;
+if (!event.pull_request) throw new Error('pull_request payload required');
+const body = event.pull_request.body || '';
+const title = event.pull_request.title || '';
+const prUrl = event.pull_request.html_url;
 
 const issuePattern = /[A-Z]+-\d+/g;
 const matches = [...new Set([
@@ -98,7 +102,7 @@ return matches.map(issueId => ({
 }));
 ```
 
-이슈 ID가 여러 개면 여러 아이템으로 쪼개서 Linear 노드가 각각에 코멘트를 달도록 했다. Linear 노드는 n8n에 기본 내장되어 있다. credential에 API 키를 넣고, `Create Comment` 액션에서 이슈 ID와 코멘트 본문을 설정하면 끝이다.
+이슈 ID가 여러 개면 여러 아이템으로 쪼개서 Linear 노드가 각각에 코멘트를 달도록 했다. Linear 노드는 n8n에 기본 내장되어 있다. credential에 API 키를 넣고, `Comment → Add Comment` 동작에서 이슈 ID와 본문을 설정한다. 식별자(`FE-123`)와 내부 UUID를 구분하고 노드 버전이 요구하는 형식으로 조회·변환한다. 서명 검증은 본문 변환 전에 수행한다.
 
 첫 테스트에서 PR을 열었을 때 Linear 이슈에 코멘트가 달리는 걸 확인했을 때, 직접 담당자에게 메시지를 보내거나 이슈를 찾아서 업데이트하는 과정이 사라진다는 게 실감이 났다.
 
@@ -108,9 +112,9 @@ return matches.map(issueId => ({
 
 **Credential 암호화 키 분실 위기.** 처음 세팅할 때 `N8N_ENCRYPTION_KEY`를 환경변수로 주지 않았다. n8n이 자동으로 키를 생성하는데, 이게 볼륨 안 특정 경로에 저장된다. 테스트하면서 볼륨을 한 번 날렸더니 키가 사라졌다. 볼륨은 다시 만들었지만 이미 등록해둔 credential을 전부 복호화할 수 없게 됐다. GitHub API 키, Linear API 키를 다시 발급하고 n8n에 재등록하는 데 30분을 썼다. 지금은 `.env`에 키를 명시적으로 관리하고, 그 파일을 별도로 백업한다.
 
-**Webhook 중복 트리거.** GitHub repository Settings > Webhooks에서 실수로 같은 URL을 두 번 등록했다. PR을 열 때마다 Linear 이슈에 코멘트가 두 개씩 달렸다. 원인을 찾는 데 생각보다 오래 걸렸다. n8n 실행 로그에는 두 번 실행됐다는 게 보이는데, 처음엔 n8n 내부 문제인 줄 알고 워크플로우를 살펴봤다. GitHub webhook 설정을 확인했을 때 중복 항목이 보였다. 하나 지우고 해결됐다. n8n 워크플로우에도 중복 방어 로직을 추가했다. PR URL을 키로 해서 이미 처리한 PR이면 skip하는 IF 노드다.
+**Webhook 중복 트리거.** GitHub repository Settings > Webhooks에서 실수로 같은 URL을 두 번 등록했다. PR을 열 때마다 Linear 이슈에 코멘트가 두 개씩 달렸다. 원인을 찾는 데 생각보다 오래 걸렸다. n8n 실행 로그에는 두 번 실행됐다는 게 보이는데, 처음엔 n8n 내부 문제인 줄 알고 워크플로우를 살펴봤다. GitHub webhook 설정을 확인했을 때 중복 항목이 보였다. 하나 지우고 해결됐다. n8n 워크플로우에도 중복 방어 로직을 추가했다. PR URL만 키로 쓰면 이후 `synchronize` 이벤트까지 버릴 수 있다. 전달 ID로 재전송을 구분하고, 업무 중복 방지는 저장소·PR·이슈·head SHA 등의 조합으로 목적에 맞게 정의한다. 상태 기록과 코멘트 전송 사이의 실패도 처리해야 한다.
 
-**Linear API rate limit.** 이슈 ID가 많이 포함된 PR을 열었을 때 한 번에 여러 코멘트 요청을 보내면 429가 났다. n8n에 Wait 노드가 있다. Linear 노드 앞에 1초 대기를 넣었더니 해결됐다. 간단한 수정이었지만, 처음엔 에러 메시지가 구체적이지 않아서 원인을 파악하는 데 시간이 걸렸다. n8n 실행 로그에서 HTTP 응답 코드를 직접 확인하는 습관을 들인 뒤로 디버깅이 빨라졌다.
+**Linear API rate limit.** 이슈 ID가 많이 포함된 PR을 열었을 때 한 번에 여러 코멘트 요청을 보내면 429가 났다. n8n에 Wait 노드가 있다. 고정 대기만으로 여러 실행의 합산 요청량을 제한할 수는 없다. 응답의 제한 정보를 확인하고 중앙 동시성 제한과 재시도를 적용해야 한다. 간단한 수정이었지만, 처음엔 에러 메시지가 구체적이지 않아서 원인을 파악하는 데 시간이 걸렸다. n8n 실행 로그에서 HTTP 응답 코드를 직접 확인하는 습관을 들인 뒤로 디버깅이 빨라졌다.
 
 ## 지금 상태와 다음 편
 
@@ -120,6 +124,6 @@ return matches.map(issueId => ({
 
 ## 참고 자료
 
-- [n8n Docker Installation](https://docs.n8n.io/hosting/installation/docker/): 공식 Docker 설치 가이드, 현재 stable 버전 2.18.5
+- [n8n Docker Installation](https://docs.n8n.io/hosting/installation/docker/): 공식 Docker 설치 가이드, 이미지 버전·볼륨 설정 안내
 - [Linear Developer Docs](https://developers.linear.app/docs): Linear GraphQL API 및 webhook 설정 레퍼런스
 - [n8n-hosting GitHub](https://github.com/n8n-io/n8n-hosting): 공식 Docker Compose 예제 모음 (PostgreSQL 연동 포함)

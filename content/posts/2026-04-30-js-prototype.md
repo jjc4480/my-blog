@@ -17,7 +17,7 @@ published: false
 
 JS의 모든 객체는 내부적으로 `[[Prototype]]`이라는 슬롯을 가진다. 다른 객체를 가리키는 링크다. 속성을 찾을 때 현재 객체에 없으면 이 링크를 따라 올라가서 찾는다. 이것이 프로토타입 체인이다.
 
-`__proto__`는 `[[Prototype]]`에 접근하는 비표준 접근자다. 브라우저 호환성을 위해 표준에 포함됐지만, 코드에서 직접 쓰지 않는 것이 좋다.
+`__proto__`는 `Object.prototype`의 레거시 접근자다. 웹 호환성을 위해 표준에 포함돼 있지만, 코드에서 직접 쓰지 않는 것이 좋다.
 
 ```javascript
 const obj = { name: 'Alice' };
@@ -34,9 +34,9 @@ Object.setPrototypeOf(obj, null); // 체인 끊기
 
 `__proto__` 쓰는 코드를 발견하면 `Object.getPrototypeOf()` / `Object.setPrototypeOf()`로 바꾼다.
 
-## `prototype` 프로퍼티: 함수만 가진다
+## 생성자 함수의 `prototype` 프로퍼티
 
-혼동 포인트가 여기 있다. `[[Prototype]]`은 모든 객체가 가지는 내부 슬롯이고, `.prototype`은 함수 객체만 가지는 일반 프로퍼티다.
+혼동 포인트가 여기 있다. `[[Prototype]]`은 모든 객체가 가지는 내부 슬롯이고, `.prototype`은 생성자 함수 등에 자동으로 만들어지는 일반 프로퍼티다. 화살표 함수에는 기본적으로 없고, 일반 객체에도 같은 이름의 속성을 직접 정의할 수 있다.
 
 ```javascript
 function Person(name) {
@@ -65,13 +65,16 @@ function simulateNew(Constructor, ...args) {
   const result = Constructor.apply(instance, args);
 
   // 3. 생성자가 객체를 반환하면 그것을 사용, 아니면 instance 반환
-  return result instanceof Object ? result : instance;
+  return result !== null && (typeof result === "object" || typeof result === "function")
+    ? result : instance;
 }
 
 const alice = simulateNew(Person, 'Alice');
 console.log(alice.name); // 'Alice'
 console.log(alice instanceof Person); // true
 ```
+
+이 함수는 prototype이 객체인 일반 함수 생성자만 설명한다. class, bound constructor, primitive prototype 등의 경우까지 `new`를 구현하지는 않는다. 실제 생성 동작에는 `Reflect.construct(Constructor, args)`를 사용한다.
 
 `Object.create(Constructor.prototype)`이 핵심이다. 새 객체의 `[[Prototype]]`을 생성자의 `prototype`으로 연결한다.
 
@@ -116,7 +119,7 @@ class Dog extends Animal {
 }
 ```
 
-Babel 변환 결과 (요약):
+프로토타입 연결을 설명하는 단순화된 코드다. 실제 Babel 출력이나 class의 strict mode·메서드 descriptor 등 모든 동작을 재현하지는 않는다.
 
 ```javascript
 function Animal(name) {
@@ -133,6 +136,7 @@ function Dog() {
 // 상속 체인 연결
 Dog.prototype = Object.create(Animal.prototype);
 Dog.prototype.constructor = Dog;
+Object.setPrototypeOf(Dog, Animal); // 정적 상속
 
 Dog.prototype.speak = function () {
   return this.name + ' barks.';
@@ -171,7 +175,7 @@ Object.prototype.toString.call(arr); // '[object Array]'
 
 ## `hasOwnProperty` vs `Object.hasOwn()`
 
-`for...in`은 프로토타입 체인 전체를 순회한다.
+`for...in`은 객체와 프로토타입 체인에 있는 열거 가능한 문자열 키를 순회한다.
 
 ```javascript
 function Base() {}
@@ -211,14 +215,15 @@ function merge(target, source) {
 }
 
 const malicious = JSON.parse('{"__proto__": {"admin": true}}');
-merge({}, malicious);
+const target = {};
+merge(target, malicious);
 
-// 모든 객체에 admin이 붙어버린다
-const victim = {};
-console.log(victim.admin); // true
+// 이 얕은 병합은 target의 프로토타입만 바꾼다.
+console.log(target.admin); // true
+console.log(({}).admin);  // undefined
 ```
 
-`lodash`의 `merge`, `jQuery`의 `extend` 등이 실제로 이 취약점에 노출된 이력이 있다.
+이 코드가 전역 Object.prototype을 변경하는 것은 아니다. 재귀 병합이나 경로 기반 대입에서 Object.prototype까지 도달하는 경우에는 다른 객체에도 영향을 줄 수 있다.
 
 방어 패턴:
 
@@ -266,7 +271,7 @@ console.log(user.serialize()); // '{"name":"Alice","email":"alice@example.com"}'
 console.log(user.validate());  // true
 ```
 
-상속 계층을 깊게 쌓는 것보다 필요한 기능을 믹스인으로 조합하는 편이 유지보수하기 쉽다. 깊은 체인은 속성 조회 비용이 체인 길이에 비례해서 증가한다.
+상속 계층을 깊게 쌓는 것보다 필요한 기능을 믹스인으로 조합하는 편이 유지보수하기 쉽다. 실제 속성 조회 비용은 엔진의 inline cache와 객체 형태 최적화에도 영향을 받으므로 체인 길이만으로 실행 시간을 단정할 수 없다.
 
 ## 참고 자료
 

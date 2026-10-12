@@ -34,13 +34,12 @@ Node.js 24 업그레이드에서 먼저 확인할 것은 런타임이 바뀌면�
 
 ```bash
 # 제거 API 후보 확인
-grep -r "util.is" src/ --include="*.js" --include="*.ts" 
-  | grep -v "util.inspect|util.isDeepEqual|util.isNativeError"
+rg 'util\.is[A-Z]\w*' src -g '*.js' -g '*.ts'
 
 # TLS 연결 대상 확인
 node -e "
 const https = require('https');
-https.get('https://your-internal-api.com', (res) => {
+https.get('https://api.example.com', (res) => {
   console.log('OK:', res.statusCode);
 }).on('error', (e) => console.error('FAILED:', e.message));
 "
@@ -60,7 +59,7 @@ const agent = new https.Agent({
 });
 
 // 이 agent로 연결하면 보안 레벨 1로 다운그레이드
-https.get('https://legacy-endpoint.com', { agent }, (res) => {
+https.get('https://legacy.example.com', { agent }, (res) => {
   console.log(res.statusCode);
 });
 ```
@@ -91,11 +90,11 @@ const result = [1, 2, 3, 4, 5]
 // → [20, 40]
 ```
 
-배열뿐 아니라 Set, Map, 제너레이터 함수 등 모든 이터러블에 된다.
+Set과 Map의 iterator, generator 객체에서도 사용할 수 있다. 모든 iterable에 helper 메서드가 직접 있는 것은 아니므로 필요하면 `Iterator.from(iterable)`로 감싼다.
 
-### URLPattern 안정화
+### URLPattern 전역 제공
 
-`path-to-regexp`를 대체할 웹 표준 API가 안정화됐다:
+URLPattern이 전역으로 제공된다. 24.0.0 문서에서는 experimental로 표시되므로 사용하는 patch 버전의 안정성 표시를 확인한다. path-to-regexp와 문법·동작이 같지는 않다:
 
 ```javascript
 // 이전: path-to-regexp
@@ -127,8 +126,8 @@ Node.js 4부터 deprecated였던 메서드들이 최종 제거됐다:
 util.isArray(val)           // Array.isArray(val)
 util.isBoolean(val)         // typeof val === 'boolean'
 util.isBuffer(val)          // Buffer.isBuffer(val)
-util.isDate(val)            // val instanceof Date
-util.isError(val)           // val instanceof Error
+util.isDate(val)            // util.types.isDate(val)
+util.isError(val)           // util.types.isNativeError(val)
 util.isFunction(val)        // typeof val === 'function'
 util.isNull(val)            // val === null
 util.isNullOrUndefined(val) // val == null
@@ -140,8 +139,7 @@ util.isUndefined(val)       // val === undefined
 코드베이스 검색:
 
 ```bash
-grep -r "util.is" src/ --include="*.js" --include="*.ts" 
-  | grep -v "util.inspect|util.isDeepEqual|util.isNativeError"
+rg 'util\.is[A-Z]\w*' src -g '*.js' -g '*.ts'
 ```
 
 ### `tls.createSecurePair()`
@@ -161,7 +159,7 @@ const tlsSocket = new tls.TLSSocket(socket, {
 
 ### `fs.truncate(fd, ...)`
 
-파일 디스크립터를 받는 시그니처가 제거됐다:
+파일 디스크립터를 받는 시그니처는 Node.js 24.0.0에서 End-of-Life로 변경됐다:
 
 ```javascript
 // 제거됨

@@ -11,7 +11,7 @@ published: true
 
 이 두 이슈는 서로 다른 일정에서 팀에 영향을 준다. TS 6.0의 breaking changes는 지금 당장 팀의 CI를 깨뜨릴 수 있고, Go 리라이트는 앞으로 수년에 걸쳐 툴체인 전체에 영향을 준다. 두 가지를 같이 이해해야 대응 계획을 세울 수 있다.
 
-TypeScript는 2012년 내부 코드명 "Strada"로 시작됐다. 당시 Microsoft가 JavaScript로 TypeScript 컴파일러를 작성한 건 의도적 선택이었다. TypeScript를 쓰는 개발자들이 컴파일러 코드도 읽고 기여할 수 있게 하려는 목적이었다. 그 결과 14년간 수천 명이 컴파일러 코드를 읽고 PR을 열었다. 그 코드베이스가 이제 수명을 다한다. 새 코드명 Corsa, 새 언어 Go로 이어진다.
+공식 발표는 기존 구현을 Strada, 네이티브 포트를 Corsa로 구분한다. 6.x는 네이티브 구현의 성숙도와 도입 상황을 보며 병행 유지한다.
 
 ## TypeScript 6.0 Breaking Changes
 
@@ -26,25 +26,25 @@ TypeScript는 2012년 내부 코드명 "Strada"로 시작됐다. 당시 Microsof
 ```json
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "node16",
     "moduleResolution": "node16"
   }
 }
 ```
 
-`"type": "module"`을 `package.json`에 넣은 프로젝트는 이미 ESM 기반이라 영향이 적다. 문제가 되는 건 아직 CJS에 머물러 있으면서 `tsconfig`를 건드리지 않은 프로젝트들이다.
+위 설정에서 CommonJS 출력을 원하면 package.json의 type을 commonjs로 두거나 .cts를 사용한다. module과 moduleResolution은 호환되는 조합으로 설정해야 한다. `"type": "module"`만으로 compiler option 호환성이 보장되지는 않는다. 문제가 되는 건 아직 CJS에 머물러 있으면서 `tsconfig`를 건드리지 않은 프로젝트들이다.
 
-### 구형 기능 제거
+### 구형 기능의 사용 중단 예고
 
-세 가지가 완전히 사라진다.
+다음 옵션은 6.0에서 deprecated이며 `ignoreDeprecations: "6.0"`으로 진단을 임시 억제할 수 있다. 7.0에서는 지원하지 않는다.
 
 - `--outFile`: 모든 파일을 단일 번들로 합치는 옵션. esbuild, Rollup, Webpack이 이 역할을 오래전에 대체했다. 아직 이 옵션을 쓰는 팀이라면 번들러 전환이 선행 조건이 된다
 - AMD, UMD, SystemJS 모듈 포맷: deprecated 처리되며, 사용 시 컴파일 에러가 발생한다. 2012년대 브라우저 모듈 시스템으로, 기존 빌드 파이프라인에 남아있다면 이번에 정리할 때가 됐다
-- Classic module resolution: `"moduleResolution": "classic"`은 TypeScript 초기 설정이다. `node`, `node16`, `bundler` 중 하나로 전환해야 한다
+- Classic module resolution: `"moduleResolution": "classic"`은 TypeScript 초기 설정이다. `node16`, `nodenext`, `bundler` 중 실행 환경에 맞는 설정로 전환해야 한다
 
 ### @types 자동 탐색 제거
 
-이전까지 TypeScript는 `node_modules/@types` 아래 설치된 패키지를 자동으로 타입 선언에 포함했다. TS 6.0부터는 `tsconfig.json`의 `types` 필드에 명시한 것만 포함한다.
+이전까지 TypeScript는 `node_modules/@types` 아래 설치된 패키지를 자동으로 타입 선언에 포함했다. TS 6.0부터 types의 기본값은 빈 배열이다. 이는 전역 타입의 자동 포함에 관한 변경이며 import한 모듈의 타입 해석까지 차단하지는 않는다.
 
 ```json
 {
@@ -69,7 +69,7 @@ import data from "./data.json" assert { type: "json" };
 import data from "./data.json" with { type: "json" };
 ```
 
-`assert` 키워드를 쓴 코드는 컴파일 오류가 난다. 공식 변환 도구가 자동으로 처리해준다.
+import assertion은 6.0에서 deprecated다. import attributes로 바꾸되 자동 변환 범위는 도구에서 확인한다.
 
 ### 자동 변환 도구
 
@@ -77,7 +77,7 @@ import data from "./data.json" with { type: "json" };
 npx @andrewbranch/ts5to6  # experimental
 ```
 
-`import assert`, 제거된 옵션 정리 등 기계적으로 처리 가능한 변경은 이 CLI가 자동화한다. 실행 후 남은 오류는 `strict: true` 전환으로 드러난 실질적인 타입 문제일 가능성이 높다.
+공식 발표는 이 실험적 도구가 baseUrl과 rootDir 조정을 지원한다고 설명한다. 모든 옵션과 import 문법을 자동 변환한다고 가정하지 않는다. 실행 후 남은 오류는 `strict: true` 전환으로 드러난 실질적인 타입 문제일 가능성이 높다.
 
 ## Project Corsa: 왜 Go인가
 
@@ -93,9 +93,9 @@ TypeScript 7.0의 기반이 될 Go 컴파일러, 코드명 Project Corsa는 2025
 | date-fns | 104,000 LOC | 6.5s | 0.7s | 9.5x |
 | tRPC | 18,000 LOC | 5.5s | 0.6s | 9.1x |
 
-수치는 실측이다. Google, Meta, Microsoft처럼 수백만 줄의 모노레포를 운영하는 곳에서 타입 체킹에만 10~20분 씩 쓰던 CI가 1~2분으로 줄어드는 건 팀의 피드백 루프를 완전히 다른 수준으로 만든다.
+표는 Microsoft의 2025년 발표 수치이며 이 블로그에서 측정한 결과가 아니다. 당시 개발 중인 구현의 결과이므로 다른 프로젝트의 속도 향상률로 일반화하지 않는다.
 
-JavaScript의 근본적 한계는 단일 스레드다. 현재 TypeScript 컴파일러는 CPU 코어 하나만 쓸 수 있다. Go는 멀티스레딩이 기본이다. 코어가 많을수록 이 차이는 커진다.
+기존 TypeScript 컴파일러의 주요 처리 경로는 단일 스레드다. JavaScript 런타임도 worker로 병렬 작업을 할 수 있으므로 언어 자체가 병렬 처리를 금지하는 것은 아니다. 네이티브 포트는 공유 메모리 병렬화를 활용한다.
 
 Rust가 아닌 Go를 고른 이유는 명확하다. TypeScript 컴파일러의 내부 구조, 알고리즘, 최적화를 최대한 그대로 옮기는 게 목표였다. Go의 문법이 TypeScript와 가장 가깝다. 반면 Rust는 소유권 모델과 라이프타임 때문에 데이터 구조와 뮤테이션 방식을 근본적으로 다시 설계해야 한다. 포팅이 아니라 재설계가 된다. Microsoft는 속도보다 안전한 이행을 택했다.
 
@@ -105,25 +105,9 @@ TypeScript 팀은 이 작업을 "재설계"가 아닌 "포팅"으로 정의한�
 
 ## 리스크와 논쟁
 
-### Evan You의 WASM 경고
+### 네이티브 CLI와 브라우저 실행은 다르다
 
-Go 리라이트의 가장 날카로운 지적은 Vue.js, Vite 창시자인 Evan You에게서 나왔다. 그가 제기한 문제는 WebAssembly 성능다.
-
-CodeSandbox, StackBlitz, GitHub Codespaces 같은 브라우저 기반 개발 환경은 TypeScript 컴파일러를 WASM으로 실행한다. 서버가 없어도 브라우저 안에서 타입 체킹이 돌아가야 하기 때문이다. 그런데 Go를 WASM으로 컴파일하면 Go 런타임이 통째로 번들에 들어간다. 이 부담이 크다. Evan You의 테스트에서 단순한 타입 체킹이 현재 JS 구현보다 느렸다(Twitter/X 발언: "Go's relatively subpar WASM performance").
-
-네이티브 바이너리로 10배 빠른 컴파일러가 브라우저 환경에선 오히려 퇴보할 수 있다. 이건 단순한 이론적 우려가 아니다. 웹 기반 개발 도구 시장이 실질적으로 영향받는 문제다.
-
-Rust라면 어땠을까. Rust는 WASM 출력물 크기가 Go보다 훨씬 작고, 런타임 부담이 없다. 웹 기반 툴링을 고려했을 때 Rust가 더 나은 선택이었을 수 있다. 하지만 앞서 말했듯 Rust 이행은 포팅이 아닌 재설계가 된다는 게 Microsoft의 판단이었다.
-
-### Joel Spolsky의 재작성 법칙
-
-소프트웨어 업계에 오래된 경고가 있다. Joel Spolsky가 2000년에 쓴 "전체 재작성은 회사가 저지를 수 있는 최악의 전략적 실수"다. 그가 든 사례는 Netscape였다. 버전 4.0에서 6.0으로 가면서 브라우저를 처음부터 다시 쓰는 데 3년이 걸렸고, 그 사이 IE가 시장을 빼앗아 갔다.
-
-Microsoft의 반론은 합리적이다. 이건 재설계가 아닌 포팅이고, JS 기반 6.x 계열은 7.0이 안정화될 때까지 병행 유지된다. 그러나 아무리 포팅이라도 14년 치 JavaScript 코드가 Go로 옮겨지는 과정에서 미묘한 동작 차이는 발생할 수 있다. 이런 종류의 버그는 광범위한 실사용 후에야 발견된다.
-
-최근의 성공 사례도 있다. Discord는 Go 서비스를 Rust로 다시 써서 GC 정지로 인한 지연 문제를 없앴다. Dropbox는 Python 오케스트레이션은 유지하면서 연산 집약 부분만 Rust로 교체했다. TypeScript의 경우 동기는 명확하다. 대형 코드베이스에서 빌드 시간 단축은 측정 가능한 개발자 생산성 향상이다.
-
-Netscape 사례와 다른 점이 하나 더 있다. Netscape가 재작성하는 동안 사용자들은 쓸 수 있는 브라우저가 없었다. TypeScript 팀은 6.x 계열을 병행 유지한다. 7.0이 준비될 때까지 팀은 6.x로 계속 작업할 수 있다. 생산적인 병행 구간을 어떻게 관리하느냐가 이번 이행의 성패를 가를 것이다.
+네이티브 바이너리의 벤치마크를 브라우저 실행 성능으로 해석할 수는 없다. 웹 에디터가 브라우저 안에서 언어 서비스를 실행하는지, 원격 서버에 연결하는지도 구분해야 한다. 이 글에서는 WASM 성능을 측정하지 않았다.
 
 ### 두 번 연속 업그레이드 부담
 
@@ -143,22 +127,17 @@ npx @andrewbranch/ts5to6  # experimental
 점검 항목:
 
 1. `tsconfig.json`에 `"types": [...]` 명시. 자동 탐색에 의존했다면 현재 프로젝트에서 `@types/*` 패키지 목록 확인
-2. CommonJS를 유지해야 하는 경우 `"module": "commonjs"` 명시
+2. Node.js의 package.json type과 확장자에 맞는 module/moduleResolution 조합 명시
 3. `--outFile` 사용 중이라면 번들러 전환이 선행 조건
 4. AMD/UMD/SystemJS 포맷 의존 기존 설정 전면 점검
-5. `import assert` → `import with` 전환 (CLI가 자동 처리)
+5. `import assert` → `import with` 전환 후 실행 환경 호환성 확인
 6. `strict: true` 전환 후 드러나는 오류는 `as any`로 억제하지 말고 실제 타입을 보완
 
-`target: "es2025"`로 기본값이 바뀌면서 구 브라우저를 지원해야 하는 프로젝트는 명시적으로 `target`을 설정해야 한다. `es2025`는 TypeScript 릴리스마다 자동으로 올라가는 "floating target"이기 때문에, 브라우저 지원 범위를 고정해야 한다면 명시적 값이 필수다.
+`target: "es2025"`로 기본값이 바뀌면서 구 브라우저를 지원해야 하는 프로젝트는 명시적으로 `target`을 설정해야 한다. 생략했을 때의 기본 target은 향후 릴리스에서 바뀔 수 있지만, 명시한 `es2025` 값은 고정되므로, 브라우저 지원 범위를 고정해야 한다면 명시적 값이 필수다.
 
-### 주요 프레임워크 현황
+### 프레임워크 호환성 확인
 
-- Vite: 공식 TS 6.0 지원 예정. 현재 베타 테스트 중
-- Next.js: Vercel 팀이 대응 중. 공식 업그레이드 가이드 별도 공개 예정
-- Nuxt: ESM 기본값 전환과 방향이 같아 상대적으로 영향 적음
-- Angular: 자체 TS 버전 지원 정책에 따라 독립적 일정
-
-어떤 프레임워크를 쓰든, 프레임워크 공식 채널에서 TS 6.0 호환 선언이 나오기 전에 프로덕션 업그레이드는 대기하는 게 안전하다. 특히 Next.js처럼 컴파일러와 긴밀하게 맞물린 프레임워크는 상호 의존하는 부분이 많다.
+사용 중인 프레임워크와 타입 검사 도구의 지원 버전, peer dependency, CI 결과를 확인한다. 번들러가 TypeScript 구문을 변환하는 것과 TypeScript 컴파일러 API를 호출하는 것은 다른 경로다.
 
 ### TS 7.0을 앞두고
 
@@ -169,6 +148,8 @@ TS 7.0이 수개월 내 나온다는 공식 발표가 있다. "지금 6.0으로 
 내부 컴파일러 API를 직접 사용하는 도구가 프로젝트에 있다면, 지금 목록을 파악해두는 것이 좋다. TS 7.0 출시 전에 해당 도구들의 호환성 계획을 확인하고, 필요하면 대안을 미리 검토해야 한다. 특히 `ts-loader`, `ts-jest`, 커스텀 트랜스포머, TypeDoc 같은 도구들이 이 범주에 해당한다. 대부분은 TS 7.0 대응 버전을 별도로 릴리스할 것으로 예상하지만, 일정은 각 프로젝트마다 다르다.
 
 ## 참고 자료
+
+- [TypeScript 6.0 공식 릴리스](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/): 기본값과 deprecated 옵션의 범위
 
 - [A 10x Faster TypeScript](https://devblogs.microsoft.com/typescript/typescript-native-port/): Microsoft 공식 발표. Project Corsa 배경, 벤치마크, 버저닝 계획
 - [TypeScript 6.0 Ends JavaScript Era, Go Rewrite Brings 10x Speed](https://byteiota.com/typescript-6-0-ends-javascript-era-go-rewrite-brings-10x-speed/): TS 6.0 breaking changes 요약과 Go 리라이트 맥락 정리

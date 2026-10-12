@@ -15,11 +15,11 @@ description: "Astro Islands, React Server Components, SvelteKit hybrid rendering
 
 **CSR**: 브라우저가 JS로 전부 렌더링. 초기 로드 느리고 SEO 어렵지만 인터랙션 풍부.
 
-**SSR**: 서버가 매 요청마다 HTML 렌더링. 초기 로드 빠르고 SEO 유리하지만 hydration 필요.
+**SSR**: 서버가 매 요청마다 HTML 렌더링. 초기 HTML을 제공한다. 클라이언트 프레임워크가 이벤트를 연결할 때 hydration을 사용할 수 있지만 SSR 자체의 필수 조건은 아니다.
 
 **SSG**: 빌드 타임에 HTML 미리 생성. 가장 빠르지만 동적 콘텐츠에 한계.
 
-**Islands / RSC**: 정적 부분은 최대한 빠르게, 인터랙티브 부분만 선택적으로 JS 로드.
+**Islands / RSC**: 렌더링 시점과 별개의 컴포넌트 구성 방식이다. 서버 전용 코드와 클라이언트 상호작용 코드를 나누며 SSR·SSG와 함께 쓸 수 있다.
 
 ## Islands Architecture: Astro의 방식
 
@@ -39,17 +39,23 @@ description: "Astro Islands, React Server Components, SvelteKit hybrid rendering
 
 ## React Server Components: Next.js App Router의 방식
 
-기본적으로 모든 컴포넌트는 Server Component. 클라이언트에서 실행되는 것만 명시한다.
+App Router의 페이지와 레이아웃은 기본적으로 Server Component다. `use client`는 클라이언트 모듈 그래프의 경계를 만든다. Client Component도 첫 요청에서 서버 HTML로 미리 렌더링될 수 있다.
 
 ```tsx
 // Server Component (기본값)
 export default async function Page({ params }) {
-  const post = await getPost(params.id)  // 서버에서 직접 DB 조회
+  const { id } = await params
+  const post = await getPost(id)  // 서버에서 직접 DB 조회
   return <article><LikeButton likes={post.likes} /></article>
 }
 
-// Client Component
+```
+
+별도 `LikeButton.tsx` 파일에 둔다. 페이지에서는 이 컴포넌트를 import한다.
+
+```tsx
 'use client'
+import { useState } from 'react'
 export default function LikeButton({ likes }) {
   const [count, setCount] = useState(likes)
   return <button onClick={() => setCount(c => c + 1)}>{count}</button>
@@ -76,6 +82,8 @@ export const load = async ({ params }) => {
   return { post }
 }
 ```
+
+`+page.server.ts`의 데이터 로딩을 서버로 제한해도 페이지 UI는 기본적으로 클라이언트에서 hydrate된다. SvelteKit의 이 파일 구분을 RSC나 island별 hydration과 동일하게 보지는 않는다.
 
 ## 언제 어떤 전략을 선택하나
 

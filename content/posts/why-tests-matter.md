@@ -20,7 +20,7 @@ description: "테스트 코드가 리팩터링 안정성, 회귀 방지, 명세 
 
 코드는 작성보다 수정하는 시간이 더 길다. 변수 이름을 정리하고, 중복 로직을 함수로 분리하고, 구조를 바꾸는 일은 계속 생긴다.
 
-문제는 구조를 정리하는 과정에서 기존 동작이 함께 바뀔 수 있다는 점이다. 테스트가 있으면 수정 전후에 같은 결과가 유지되는지 바로 확인할 수 있다. 리팩터링이 가능한 이유는 테스트가 있기 때문이다.
+문제는 구조를 정리하는 과정에서 기존 동작이 함께 바뀔 수 있다는 점이다. 테스트가 있으면 수정 전후에 같은 결과가 유지되는지 바로 확인할 수 있다. 다만 테스트가 다루지 않은 조건까지 동작 보존을 증명하는 것은 아니다. 리뷰와 다른 검증을 함께 사용한다.
 
 ### 회귀를 막는다
 
@@ -71,11 +71,11 @@ description: "테스트 코드가 리팩터링 안정성, 회귀 방지, 명세 
 
 ```ts
 export function calculateDiscountedPrice(price: number, discountRate: number): number {
-  if (price < 0) {
-    throw new Error('price must be zero or greater')
+  if (!Number.isFinite(price) || price < 0) {
+    throw new Error('price must be finite and zero or greater')
   }
 
-  if (discountRate < 0 || discountRate > 100) {
+  if (!Number.isFinite(discountRate) || discountRate < 0 || discountRate > 100) {
     throw new Error('discountRate must be between 0 and 100')
   }
 
@@ -109,6 +109,8 @@ describe('calculateDiscountedPrice', () => {
 -   정상 입력에서 기대한 계산 결과가 나오는지
 -   경계 조건에서도 동작이 유지되는지
 -   잘못된 입력을 허용하지 않는지
+
+NaN·Infinity와 0원·100% 경계도 테스트 대상이다. 이 예제는 number 산술을 설명하며 실제 금액의 최소 단위, 반올림과 정밀도 정책은 포함하지 않는다.
 
 예제가 단순해도 테스트의 역할은 분명하다. 함수가 무엇을 보장해야 하는지 코드로 고정한다.
 

@@ -114,7 +114,7 @@ func cacheKey(category string) string {
 
 캐시가 막 만료된 직후 동시에 100개의 요청이 들어오면 100개 요청이 모두 “캐시 미스”를 경험한다. 그리고 100번 같은 정렬을 DB에서 돌린다. 이게 **thundering herd**다.
 
-`golang.org/x/sync/singleflight` 가 정확히 이 문제를 해결한다. 같은 키로 들어오는 동시 요청을 묶어서 한 번만 실행하고, 결과를 모두에게 공유한다.
+`golang.org/x/sync/singleflight`는 같은 Group 인스턴스와 키로 들어오는 동시 요청을 묶는다. 여러 서버 프로세스 사이의 중복 계산은 막지 않는다. [singleflight 문서](https://pkg.go.dev/golang.org/x/sync/singleflight)
 
 ```go
 import "golang.org/x/sync/singleflight"
@@ -157,6 +157,8 @@ func (s *leaderboardService) getRanking(ctx context.Context, category string) ([
 
 -   **double-check**: `singleflight.Do` 안에서도 다시 한 번 캐시를 확인한다. 첫 번째 고루틴이 DB 조회 + 캐시 저장을 마쳤을 때, 그 직후 합류하는 고루틴은 굳이 다시 계산할 필요가 없다.
 -   **반환 타입**: `any`로 받아서 타입 단언으로 풀어야 한다. 제네릭 래퍼를 만들면 더 깔끔하지만, 호출 지점이 한두 군데면 그냥 단언이 편하다.
+
+예제는 첫 호출자의 context로 공통 계산을 실행하므로 그 호출이 취소되면 다른 대기자도 오류를 받을 수 있다. 호출별 취소를 분리하려면 서비스 소유의 제한 시간 context로 계산하고 `DoChan` 결과와 각 요청의 취소를 select한다. 공유한 결과 슬라이스는 읽기 전용으로 사용하거나 반환 전에 복사한다.
 
 ## 3단계 — 쓰기 시 무효화
 
@@ -210,7 +212,9 @@ Redis는 외부 의존성이므로 장애가 발생할 수 있다. Redis 장애 
 func NewLeaderboardService(repo UserRepository, redisCli *redis.Client) LeaderboardService {
     var cache LeaderboardCache
     if redisCli != nil {
-        if err := redisCli.Ping(context.Background()).Err(); err == nil {
+        ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+        defer cancel()
+        if err := redisCli.Ping(ctx).Err(); err == nil {
             cache = NewLeaderboardCache(redisCli)
         } else {
             slog.Warn("redis unavailable; running without cache", "err", err)
@@ -228,13 +232,13 @@ func (s *leaderboardService) getRanking(ctx context.Context, category string) ([
 }
 ```
 
-`s.cache == nil` 일 때는 그냥 매번 DB에서 계산한다. 호출자 코드는 캐시 유무를 신경 쓰지 않는다. Redis가 응답하지 않아도 서비스는 계속 동작하고, 단지 느려질 뿐이다.
+`s.cache == nil` 일 때는 그냥 매번 DB에서 계산한다. 호출자 코드는 캐시 유무를 신경 쓰지 않는다. Redis 오류를 DB 조회로 우회할 수 있지만, DB의 여유 용량이 부족하면 장애가 전파될 수 있다. Redis 호출에 timeout을 두고 DB fallback의 동시 실행 수도 제한한다. 시작 시 캐시를 비활성화했다면 별도 재연결 로직 없이는 자동 복구되지 않는다.
 
 ## 정리
 
 -   **캐시는 객체가 아니라 결정의 결과를 담는 게 맞다.** “누가 몇 등인지”는 결정이고, “그 사용자의 닉네임”은 데이터다. 결정만 캐시에 담고 데이터는 매번 hydrate해야 무효화가 단순해진다.
 -   **singleflight의 double-check는 공짜로 추가되는 안전장치다.** 1차 체크와 동일한 코드를 한 번 더 쓴다는 게 처음엔 어색해 보이지만, 캐시 갱신 직후의 레이스를 막는 가장 단순한 방법이다.
 -   **외부 의존은 nil 가능 인터페이스로 두면 graceful degradation이 쉬워진다.** fallback 분기를 if 한 줄로 끝낼 수 있다.
--   **TTL은 안전망일 뿐이다.** 정확성은 invalidate가 보장하고, TTL은 invalidate가 누락될 때의 백업이다. 데이터 변경 빈도와 stale 허용도를 보고 값을 정하면 된다.
+-   **TTL은 안전망일 뿐이다.** 삭제만으로 강한 일관성을 보장하지는 않는다. 계산 중 쓰기와 삭제가 끝난 뒤 이전 계산이 캐시를 다시 채울 수 있다. 강한 일관성이 필요하면 원본 revision을 포함한 캐시 키 또는 저장 시 세대 검증을 적용한다. TTL은 stale 데이터의 보존 시간을 제한한다. 데이터 변경 빈도와 stale 허용도를 보고 값을 정하면 된다.
 
 규모가 더 커지면 `groupcache` 같은 read-through 라이브러리나 Redis sorted set 기반 사전 정렬 저장으로 갈 수 있다. 그 전까지는 ID 캐시 + hydration + singleflight + 카테고리 단위 invalidate 4단계만으로도 충분하다.

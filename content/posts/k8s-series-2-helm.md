@@ -19,7 +19,7 @@ Helm은 쿠버네티스용 패키지 매니저다. 매니페스트를 템플릿�
 
 ## Chart 구조
 
-`helm create api` 한 줄이면 뼈대가 생긴다.
+`helm create api`로 기본 차트를 만든 뒤 아래처럼 앱에 맞게 수정한다. configmap.yaml과 secret.yaml은 이 예제에서 추가한 파일이다.
 
 ```
 api/
@@ -34,7 +34,7 @@ api/
     └── _helpers.tpl
 ```
 
-- `Chart.yaml`: 차트 메타데이터. 이름, 차트 자체의 버전(`version`), 담긴 앱의 버전(`appVersion`). 두 버전을 혼동하기 쉬운데, 차트 버전은 템플릿 구조가 바뀔 때, appVersion은 앱 이미지 태그가 바뀔 때 올린다
+- `Chart.yaml`: 차트 메타데이터. 이름, 차트 자체의 버전(`version`), 담긴 앱의 버전(`appVersion`). 두 버전을 혼동하기 쉬운데, 배포할 차트 패키지의 내용이 바뀌면 차트 버전을 올린다. appVersion은 앱 버전을 설명하는 메타데이터로, 템플릿에서 참조하지 않으면 이미지 태그를 자동으로 바꾸지 않는다
 - `values.yaml`: 기본값 모음. 템플릿이 참조하는 변수들의 원본이고, 사용자 입장에선 이 파일이 차트의 공개 API에 해당한다
 - `templates/`: Go template 문법이 섞인 매니페스트들. 각 파일은 렌더링 후 쿠버네티스 오브젝트 하나 이상이 된다
 - `charts/`: 서브차트가 들어가는 자리. `helm dependency update`로 채워진다
@@ -146,7 +146,7 @@ helm history api
 helm uninstall api
 ```
 
-`install`은 새 릴리스를 만든다. 같은 이름으로 다시 install하면 실패한다. 두 번째부터는 `upgrade`다. 매번의 upgrade는 revision 번호를 부여받고, `helm history`로 과거 버전을 볼 수 있다. 문제가 생기면 `rollback <이름> <revision>`으로 직전 상태로 되돌아간다. revision은 values 변경과 차트 변경 둘 다를 기록하기 때문에, 설정값 실수로 인한 사고도 rollback으로 복구된다.
+`install`은 새 릴리스를 만든다. 같은 이름으로 다시 install하면 실패한다. 두 번째부터는 `upgrade`다. 매번의 upgrade는 revision 번호를 부여받고, `helm history`로 과거 버전을 볼 수 있다. 문제가 생기면 `rollback <이름> <revision>`으로 직전 상태로 되돌아간다. revision은 values 변경과 차트 변경 둘 다를 기록하기 때문에, 설정값을 되돌릴 수 있다. DB 데이터나 이미 실행한 migration까지 되돌리는 기능은 아니므로 데이터 호환성을 별도로 확인한다.
 
 내부 구현은 단순하다. Helm은 릴리스 상태를 쿠버네티스 Secret에 저장한다. 이 Secret이 기록이고, rollback은 저장된 과거 매니페스트를 다시 apply하는 과정이다. 특별한 마법이 있는 건 아니다. 그래서 Helm이 설치한 리소스라도 누군가 kubectl로 직접 수정하면 상태가 어긋난다. 사람이 클러스터에 들어가 손으로 고치지 않는 규율이 같이 가야 Helm의 장점이 살아난다.
 
@@ -163,6 +163,7 @@ dependencies:
   - name: postgresql
     version: 15.5.0
     repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled
 ```
 
 그 뒤에 명령 두 줄.
@@ -172,10 +173,11 @@ helm repo add bitnami https://charts.bitnami.com/bitnami
 helm dependency update ./api
 ```
 
-`charts/` 디렉토리에 `postgresql-15.5.0.tgz`가 들어온다. 이제 `helm install` 한 번이면 API와 PostgreSQL이 함께 설치된다. 서브차트의 값은 `values.yaml` 안에서 서브차트 이름을 키로 삼아 오버라이드한다.
+`charts/` 디렉토리에 `postgresql-15.5.0.tgz`가 들어온다. 의존성이 추가되면 API와 PostgreSQL 리소스를 함께 설치할 수 있다. API의 DB_HOST는 실제 생성된 Service 이름에 맞추고 사용자·DB 이름·비밀번호도 일치시켜야 한다. 차트와 이미지 버전은 예시이므로 현재 저장소에서 제공되는지와 지원 범위를 확인한다. 서브차트의 값은 `values.yaml` 안에서 서브차트 이름을 키로 삼아 오버라이드한다.
 
 ```yaml
 postgresql:
+  enabled: true
   auth:
     database: appdb
     username: appuser

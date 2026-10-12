@@ -129,9 +129,6 @@ func (s *Service) VerifyPayment(ctx context.Context, orderID string) error {
     if order.Status == "CONFIRMED" {
         return nil
     }
-    if order.Status == "CANCELLED" {
-        return nil
-    }
 
     paid, err := s.provider.GetPayment(ctx, order.PaymentID)
     if err != nil {
@@ -140,10 +137,13 @@ func (s *Service) VerifyPayment(ctx context.Context, orderID string) error {
     if paid.Status != "PAID" {
         return fmt.Errorf("payment is not paid")
     }
+    if paid.ID != order.PaymentID {
+        return fmt.Errorf("payment identity mismatch")
+    }
     if paid.Amount != order.Amount || paid.Currency != order.Currency {
         return fmt.Errorf("payment amount or currency mismatch")
     }
-    if order.Status == "CANCEL_REQUESTED" {
+    if order.Status == "CANCEL_REQUESTED" || order.Status == "CANCELLED" {
         return s.repo.MarkPaymentNeedsRefund(ctx, order.ID)
     }
 
@@ -163,6 +163,10 @@ func (s *Service) findOrderIDByPaymentID(ctx context.Context, paymentID string) 
     return "order-id", nil
 }
 ```
+
+예제의 조회와 갱신 사이에는 취소가 들어올 수 있다. 실제 `MarkConfirmed`는 현재 주문 상태를 트랜잭션에서 다시 확인하고, 취소 상태라면 환불 대기 작업을 멱등하게 등록해야 한다. 단순 UPDATE로 확정 상태를 덮어쓰면 안 된다. 이미 환불된 거래는 제공자 상태에 맞춰 수렴시키며, 금액 불일치도 기록과 대사 대상으로 남긴다.
+
+웹훅은 제공자 서명과 재전송 조건을 검증한 뒤 처리한다. 인증된 웹훅 자체를 확정 근거로 쓸 수 있는 제공자도 있다. 매번 API를 재조회하는 방식은 이 글이 선택한 정책이며 모든 결제 연동의 필수 조건은 아니다. [Stripe 웹훅 문서](https://docs.stripe.com/webhooks)
 
 중요한 건 webhook도 결국 같은 `VerifyPayment` 경로를 탄다는 점이다. 다만 같은 결제 완료 이벤트라도 현재 주문 상태에 따라 결과는 달라질 수 있다. 주문이 이미 `CANCEL_REQUESTED`라면 다시 확정하지 않고 환불 대기 상태로 수렴시켜야 한다. 이벤트 종류별로 주문 상태를 직접 바꾸기 시작하면, 시간이 지나면서 검증 규칙이 여러 곳에 흩어진다.
 

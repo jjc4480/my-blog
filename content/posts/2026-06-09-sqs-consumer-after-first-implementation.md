@@ -54,14 +54,14 @@ for _, message := range messages {
 
 consumer에서 나눠야 하는 실패는 크게 세 가지다.
 
-첫 번째는 메시지 형식 오류다. JSON이 깨졌거나 필수 필드가 없다. 재시도해도 성공할 가능성이 낮다. 이런 메시지는 로그를 남기고 삭제하는 편이 낫다.
+첫 번째는 메시지 형식 오류다. JSON이 깨졌거나 필수 필드가 없다. 재시도해도 성공할 가능성이 낮다. 업무상 폐기가 허용되지 않는다면 원문과 오류를 내구성 있는 격리 저장소에 저장한 뒤 삭제하거나, 삭제하지 않고 redrive로 DLQ에 보내야 한다. 로그만 남기고 삭제하면 재처리할 입력을 잃을 수 있다.
 
 두 번째는 도메인 일시 실패다. DB 연결 실패, lock timeout, 외부 서비스 일시 오류 같은 경우다. 메시지를 삭제하지 않고 재시도해야 한다.
 
 세 번째는 반복 실패다. 같은 메시지가 여러 번 실패하면 애플리케이션이 직접 삭제하기보다 SQS redrive 정책으로 DLQ에 보내는 편이 운영상 명확하다.
 
 ```text
-malformed message -> delete
+malformed message -> keep for DLQ, or quarantine durably then delete
 transient failure -> keep
 repeated failure  -> keep, let redrive move to DLQ
 success           -> delete
@@ -73,7 +73,7 @@ consumer 루프에는 long polling과 backoff를 함께 둔다.
 
 long polling은 빈 큐에서 불필요한 요청을 줄인다. backoff는 receive 자체가 실패할 때 빠른 재시도를 막는다.
 
-handler 실패는 에러 종류에 따라 나눈다. 영구 실패는 삭제하고, 일시 실패는 삭제하지 않는다. receive count가 임계값을 넘으면 에러 로그를 남기되 삭제하지 않는다. DLQ 이동은 SQS redrive 정책이 담당한다.
+handler 실패는 에러 종류에 따라 나눈다. 영구 실패는 내구성 있는 격리 기록이 있을 때만 삭제하고, 그 외 실패는 삭제하지 않는다. receive count가 임계값을 넘으면 에러 로그를 남기되 삭제하지 않는다. DLQ 이동은 SQS redrive 정책이 담당한다.
 
 종료 흐름도 별도로 본다. context cancel 시 receive 대기나 backoff 대기에서 빠르게 종료되어야 한다. 서버 shutdown에서는 consumer goroutine이 끝났는지 기다리는 편이 좋다.
 
@@ -141,7 +141,7 @@ func (c *Consumer) handleOne(ctx context.Context, msg Message) {
     }
 
     if errors.Is(err, ErrBadMessage) {
-        _ = c.queue.Delete(ctx, msg.ReceiptHandle)
+        // 삭제하지 않는다. redrive policy로 원문을 DLQ에 보존한다.
         return
     }
 
@@ -175,6 +175,8 @@ func nextBackoff(current, max time.Duration) time.Duration {
     return next
 }
 ```
+
+이 예제는 표준 큐용이며 redrive policy가 실제 큐에 설정돼 있어야 한다. `maxReceiveCount` 필드만 설정해서는 DLQ가 동작하지 않는다. visibility timeout은 수신 배치의 대기 시간과 처리 시간을 포함해 정하고, 필요하면 연장한다. 삭제 오류는 기록하고 중복 수신을 허용하는 멱등 처리가 필요하다. FIFO에서 같은 group의 앞 메시지가 실패하면 뒤 메시지를 처리하지 않아야 한다.
 
 코드의 핵심은 복잡한 추상화가 아니다. 실패를 삭제할지, 남길지, DLQ에 맡길지 명확히 나누는 것이다.
 

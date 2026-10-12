@@ -15,7 +15,7 @@ published: true
 
 ## 핵심 오브젝트
 
-K8s 오브젝트는 모두 YAML로 선언한다. "원하는 상태"를 적으면, 컨트롤러가 실제 상태를 거기에 맞추는 구조다.
+K8s 오브젝트는 YAML이나 JSON 매니페스트, API 요청 등으로 생성할 수 있다. "원하는 상태"를 적으면, 컨트롤러가 실제 상태를 거기에 맞추는 구조다.
 
 ### 포드(Pod)
 
@@ -34,7 +34,7 @@ spec:
         - containerPort: 8080
 ```
 
-Pod을 직접 만드는 일은 거의 없다. 죽으면 다시 안 뜬다. 그래서 위에 컨트롤러가 붙는다.
+Pod을 직접 만드는 일은 드물다. 같은 Pod 안의 컨테이너는 restartPolicy에 따라 kubelet이 재시작할 수 있지만, Pod 삭제나 노드 장애 뒤 대체 Pod를 만드는 것은 상위 컨트롤러의 역할이다. 그래서 위에 컨트롤러가 붙는다.
 
 ### ReplicaSet과 디플로이먼트(Deployment)
 
@@ -68,7 +68,7 @@ Pod은 생성과 삭제가 잦다. 재스케줄될 때마다 IP가 바뀐다. �
 
 - ClusterIP: 기본값. 클러스터 내부에서만 접근 가능
 - NodePort: 각 노드의 특정 포트로 노출. 개발/테스트용
-- LoadBalancer: 클라우드 LB를 자동으로 생성. 외부 노출용
+- LoadBalancer: 지원하는 클라우드 통합 또는 LB 컨트롤러가 있을 때 로드밸런서를 구성. 외부 노출용
 
 ```yaml
 apiVersion: v1
@@ -134,7 +134,7 @@ stringData:
 
 1. kubectl이 YAML을 읽어 API Server로 HTTP 요청을 보낸다
 2. API Server가 인증/인가/유효성 검사를 거친 뒤, etcd에 "이런 Deployment가 필요함"을 기록한다
-3. Deployment Controller가 etcd 변화를 감지한다. 원하는 replicas 수만큼 ReplicaSet을 생성하거나 업데이트한다
+3. Deployment Controller가 API Server의 watch로 변화를 감지한다. Pod template에 대응하는 ReplicaSet을 생성하거나 업데이트하고, ReplicaSet의 replicas를 조정한다
 4. ReplicaSet Controller가 부족한 수만큼 Pod 오브젝트를 만든다. 이 시점의 Pod은 아직 어느 노드에 배정될지 정해지지 않은 Pending 상태다
 5. Scheduler가 Pending Pod을 보고, 각 노드의 자원 여유와 제약 조건을 따져 노드를 고른다. Pod spec의 `nodeName`이 채워진다
 6. 해당 노드의 kubelet이 "내 노드에 Pod이 배정됐다"를 인지하고, 컨테이너 런타임(containerd 등)에게 이미지 pull과 컨테이너 실행을 요청한다

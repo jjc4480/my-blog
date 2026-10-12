@@ -12,13 +12,13 @@ GraphQL API를 Go로 만들 때 가장 귀찮은 건 반복 코드다. DB 스키
 
 이 글은 GraphQL을 쓰기로 결정한 팀을 위한 구현 가이드다. 아직 GraphQL이 필요한지 판단 중이라면 [GraphQL vs REST 2026](/blog/2026-04-24-graphql-vs-rest-2026)을 먼저 보라. 복수 클라이언트, 심각한 over/under-fetching, 복잡한 중첩 데이터 없이 REST로 충분한 경우가 많다.
 
-ent, gqlgen, entgql 조합은 이 문제를 **코드 생성**으로 해결한다. ent 스키마 하나만 정의하면 나머지 코드가 자동으로 생성된다. 각 도구의 역할과 연결 방식, 그리고 Relay Connection 기반 페이지네이션까지 정리해봤다.
+ent, gqlgen, entgql 조합은 이 문제를 **코드 생성**으로 해결한다. ent 스키마에서 공통 타입과 접근 코드를 생성하고, 공개 API 계약과 업무 resolver는 별도로 구현한다. 각 도구의 역할과 연결 방식, 그리고 Relay Connection 기반 페이지네이션까지 정리해봤다.
 
 ## 세 가지 도구, 각자의 역할
 
 ### ent: 스키마가 곧 코드
 
-[ent](https://entgo.io)는 Go용 엔티티 프레임워크다. GORM이나 sqlx와 달리 **스키마를 Go 코드로 정의**하고, 거기서 타입 안전한 CRUD 코드를 생성한다.
+[ent](https://entgo.io)는 Go용 엔티티 프레임워크다. **스키마를 Go 코드로 정의**하고, 거기서 타입 안전한 CRUD 코드를 생성한다.
 
 ```go
 // ent/schema/todo.go
@@ -121,7 +121,14 @@ func (Todo) Annotations() []schema.Annotation {
 
 `entgql.RelayConnection()`이 핵심이다. 이 한 줄로 `TodoConnection`, `TodoEdge`, `PageInfo` 타입이 자동 생성된다.
 
-`entgql.QueryField()`는 Query 타입에 `todos` 필드를 추가하고, `entgql.Mutations(entgql.MutationCreate())`는 `createTodo` 뮤테이션을 만든다.
+`entgql.QueryField()`는 Query 필드를 생성한다. `entgql.Mutations(entgql.MutationCreate())`는 생성용 input 타입과 SetInput 지원을 만들며, mutation 필드 자체는 별도로 선언한다. 다음 예제에는 `entgo.io/ent/schema`와 `entgo.io/contrib/entgql` import가 필요하다.
+
+```graphql
+# todo.graphql
+type Mutation {
+  createTodo(input: CreateTodoInput!): Todo!
+}
+```
 
 ### 2단계: entgql 확장 설정
 
@@ -179,7 +186,7 @@ go generate .
 
 ### 4단계: Resolver 구현
 
-생성된 resolver는 거의 한 줄이다.
+다음은 핵심 resolver 본문이다. 앞의 설정 외에 모듈 초기화, 도구 의존성 버전 고정, 서버와 Resolver의 client 필드 설정이 필요하다. 정렬 인자는 아래의 OrderField 어노테이션을 적용한 뒤 생성되는 계약을 기준으로 한다.
 
 ```go
 // ent.resolvers.go
@@ -247,13 +254,13 @@ query {
 
 각 `edge`는 `node`(실제 데이터)와 `cursor`(해당 위치의 불투명 토큰)를 가진다. `pageInfo`는 다음/이전 페이지 존재 여부와 경계 커서를 알려준다.
 
-DB 쿼리로 보면 `WHERE id > cursor_id ORDER BY id LIMIT 10` 형태다. 인덱스를 타기 때문에 offset처럼 앞의 데이터를 전부 스캔할 필요가 없다.
+ID 오름차순이면 `WHERE id > cursor_id ORDER BY id LIMIT 10` 같은 keyset 조건을 사용할 수 있다. 다른 필드로 정렬한다면 정렬 값과 고유 키의 복합 경계를 사용하고 이에 맞는 인덱스를 검토한다. Relay 스펙 자체가 DB 구현이나 keyset 사용을 강제하지는 않는다.
 
 | | Offset | Cursor |
 |---|---|---|
 | 구현 난이도 | 쉽다 | 상대적으로 복잡하다 |
-| 데이터 변경 시 | 중복/누락 발생 | 안정적 |
-| 대량 데이터 | 느려진다 (O(n)) | 일정한 속도 |
+| 데이터 변경 시 | 위치 이동으로 중복/누락 가능 | 정렬 키 변경 등에서는 중복/누락 가능 |
+| 대량 데이터 | 큰 offset의 건너뛰기 비용 | 적절한 인덱스로 건너뛰기 비용 절감 |
 | 특정 페이지 이동 | 가능 | 불가 (순차 탐색만) |
 | 무한 스크롤 | 부적합 | 적합 |
 
@@ -310,7 +317,7 @@ func (Todo) Fields() []ent.Field {
 }
 ```
 
-이렇게 하면 `orderBy: {direction: DESC, field: PRIORITY}` 같은 정렬이 바로 동작한다. 다만 정렬 필드에는 DB 인덱스를 반드시 걸어야 한다. 안 그러면 풀 테이블 스캔이다.
+이렇게 하면 `orderBy: {direction: DESC, field: PRIORITY}` 같은 정렬이 바로 동작한다. 필터와 정렬을 함께 만족하는 인덱스를 검토하고 실행 계획을 확인한다. 인덱스 유무만으로 모든 쿼리의 실행 방식을 단정할 수는 없다.
 
 ## N+1 문제 해결
 
@@ -331,7 +338,7 @@ query {
 }
 ```
 
-이 쿼리를 실행하면 entgql이 내부적으로 `WithChildren()` eager-load를 추가한다. 결과적으로 DB 쿼리는 2개다. todo 목록 1번, children 목록 1번. 1-depth edge에서는 DataLoader 없이 N+1이 해결된다. 다만 깊은 중첩 관계에서는 여전히 추가 최적화가 필요할 수 있다.
+이 쿼리를 실행하면 entgql이 내부적으로 `WithChildren()` eager-load를 추가한다. 단순한 목록과 한 단계 관계 조회에서는 목록 조회와 children 일괄 조회로 구성할 수 있다. totalCount, 별칭·인자가 다른 관계와 커스텀 resolver에 따라 쿼리 수가 달라지므로 로그로 확인한다. 1-depth edge에서는 DataLoader 없이 N+1이 해결된다. 다만 깊은 중첩 관계에서는 여전히 추가 최적화가 필요할 수 있다.
 
 ## 트랜잭셔널 뮤테이션
 
@@ -342,7 +349,7 @@ srv := handler.NewDefaultServer(todo.NewSchema(client))
 srv.Use(entgql.Transactioner{TxOpener: client})
 ```
 
-이 한 줄이면 모든 뮤테이션이 트랜잭션 안에서 실행된다. resolver에서 에러가 발생하면 자동 롤백. resolver 코드에서 트랜잭션을 직접 관리할 필요가 없다.
+Transactioner를 적용한 mutation에서는 아래처럼 context의 트랜잭션 클라이언트를 사용해야 한다. 별도의 전역 client나 외부 API 호출은 이 DB 트랜잭션에 포함되지 않는다. 오류 발생 시 해당 DB 변경을 롤백하는 범위로 이해해야 한다.
 
 ```go
 func (r *mutationResolver) CreateTodo(ctx context.Context, input ent.CreateTodoInput) (*ent.Todo, error) {
@@ -360,12 +367,12 @@ func (r *mutationResolver) CreateTodo(ctx context.Context, input ent.CreateTodoI
 | 보일러플레이트 | 페이지네이션, CRUD, 타입 매핑 자동 생성 | 생성 코드가 수천 줄. 이해하려면 시간 투자 필요 |
 | 타입 안전성 | 컴파일 타임에 잡히는 오류가 많다 | 없음 |
 | 일관성 | 모든 엔티티가 같은 패턴을 따른다 | 특수한 케이스에서 패턴을 깨기 어렵다 |
-| 스키마 동기화 | DB↔GraphQL 스키마가 항상 일치 | ent 스키마에 의존적. ent를 벗어나면 수동 관리 |
+| 스키마 동기화 | 선언한 타입 매핑을 재생성으로 동기화 | ent 스키마에 의존적. ent를 벗어나면 수동 관리 |
 | 러닝커브 | 패턴을 익히면 생산성이 높다 | ent + gqlgen + entgql 세 도구를 동시에 이해해야 한다 |
 | 디버깅 | 없음 | 생성 코드 안에서 버그가 터지면 추적이 어렵다 |
 | 커스터마이징 | 없음 | 기본 패턴에서 벗어나는 요구사항은 우회가 필요하다 |
 
-코드 생성은 **80%의 케이스를 자동화하되, 20%의 예외를 처리하는 비용**이 존재한다. ent + gqlgen + entgql 조합은 CRUD 중심의 API에서는 생산성이 압도적이다. 하지만 복잡한 비즈니스 로직이 resolver에 많이 들어가거나, GraphQL 스키마를 세밀하게 제어해야 하는 경우에는 생성 코드 밖에서 직접 구현해야 하는 부분이 늘어난다.
+코드 생성이 지원하는 패턴 밖의 업무 로직은 직접 구현해야 한다. ent + gqlgen + entgql 조합은 CRUD 중심의 API에서는 생산성이 압도적이다. 하지만 복잡한 비즈니스 로직이 resolver에 많이 들어가거나, GraphQL 스키마를 세밀하게 제어해야 하는 경우에는 생성 코드 밖에서 직접 구현해야 하는 부분이 늘어난다.
 
 프로젝트 초기에 이 스택을 선택할 때의 기준:
 - 엔티티가 10개 이상이고 CRUD가 대부분이다 → 강력 추천

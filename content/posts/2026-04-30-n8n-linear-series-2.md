@@ -6,7 +6,7 @@ category: "트렌드"
 tags: ["n8n", "linear", "embeddings", "vector-search", "pgvector", "automation"]
 description: "새 Linear 이슈가 올라올 때마다 기존 코드베이스와 의미적으로 충돌하는 부분이 없는지 자동으로 감지하는 파이프라인을 n8n으로 연결한 과정. 잘 된 것과 안 된 것을 같이 기록한다."
 ---
-[지난 편](/blog/2026-04-30-n8n-linear-series-1)에서 n8n과 Linear를 붙이는 기본 파이프라인을 만들었다. GitHub PR이 열리면 Linear 이슈에 자동으로 코멘트가 달리는 것. 이번엔 반대 방향이다. Linear에 이슈가 생성될 때, 기존 코드베이스와 충돌 가능성이 있는지 자동으로 판단하는 파이프라인을 만들었다.
+[지난 편](/blog/2026-04-30-n8n-linear-series-1)에서 n8n과 Linear를 붙이는 기본 파이프라인을 만들었다. GitHub PR이 열리면 Linear 이슈에 자동으로 코멘트가 달리는 것. 아래는 설계 초안이다. 개인·팀 경험의 원자료와 성능·비용 측정 기록은 확인하지 못했으며, 공개용 재현 실험은 실행하지 않았다. 이번엔 반대 방향이다. Linear에 이슈가 생성될 때, 기존 코드베이스와 충돌 가능성이 있는지 자동으로 판단하는 파이프라인을 만들었다.
 
 ## 왜 이걸 만들었나
 
@@ -44,9 +44,9 @@ pgvector는 기존에 PostgreSQL을 쓰고 있어서 확장만 설치했다. 별
 
 ### git clone과 파일 순회
 
-n8n Execute Command 노드로 레포를 클론한다. `--depth=1`로 최신 커밋만 받는다.
+self-hosted n8n의 Execute Command는 2.0부터 기본 비활성화이며 사용하려면 실행 권한과 설정을 명시해야 한다. `--depth=1`은 최신 스냅샷 확보에는 쓸 수 있지만 이전 커밋과 diff하려면 두 기준 커밋을 별도로 fetch해야 한다.
 
-n8n Code 노드에서 파일을 순회하고 텍스트를 추출한다. 이미지, 바이너리, `node_modules`, `.git` 디렉토리는 건너뛴다.
+아래 Node.js 파일 순회 예제는 파일 접근을 허용한 별도 인덱서에서 실행하는 구성을 기준으로 한다. n8n Code 노드에 그대로 넣으려면 fs·path 허용, runner 위치와 공유 볼륨을 별도로 맞춰야 한다. 파일을 순회하고 텍스트를 추출한다. 이미지, 바이너리, `node_modules`, `.git` 디렉토리는 건너뛴다.
 
 ```javascript
 const fs = require('fs');
@@ -63,7 +63,7 @@ function walk(dir) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...walk(full));
-    } else if (CODE_EXTS.has(path.extname(entry.name))) {
+    } else if (entry.isFile() && CODE_EXTS.has(path.extname(entry.name))) {
       results.push(full);
     }
   }
@@ -74,7 +74,7 @@ const files = walk(repoPath);
 return files.map(f => ({
   json: {
     file_path: f.replace(repoPath + '/', ''),
-    content: fs.readFileSync(f, 'utf8').slice(0, 8000), // 토큰 한도 고려
+    content: fs.readFileSync(f, 'utf8').slice(0, 8000), // 앞부분만 자르는 초기 예제. 토큰 제한을 보장하지 않음
   }
 }));
 ```
@@ -85,21 +85,25 @@ return files.map(f => ({
 
 ### OpenAI embedding 호출
 
-n8n HTTP Request 노드를 쓴다. `text-embedding-3-small` 모델을 선택했다. `text-embedding-3-large`보다 비용이 5배 싸고, 코드 유사도 검색 정도의 작업에서는 품질 차이가 크지 않았다.
+n8n HTTP Request 노드를 쓴다. `text-embedding-3-small` 모델을 선택했다. 모델 가격은 적용 시점의 단가를 확인하고, 검색 품질은 별도 평가 집합에서 비교해야 한다. 문자 수와 토큰 수는 다르므로 모델 tokenizer 기준으로 청크 길이와 요청 전체 제한을 검사한다.
 
 ```
 POST https://api.openai.com/v1/embeddings
 {
   "model": "text-embedding-3-small",
-  "input": "{{ $json.content }}"
+  "input": "합성 코드 청크"
 }
 ```
 
-파일 수가 많으면 API 호출이 많아진다. n8n에서 Rate Limit 방지용으로 각 HTTP Request 노드 앞에 Wait 노드를 넣고 100ms 대기를 줬다. Batch 크기는 20개로 제한했다.
+위 본문은 합성 예시다. 실제 n8n에서는 JSON 문자열에 코드를 직접 끼워 넣지 말고 객체 값으로 매핑해 따옴표와 개행을 직렬화한다.
+
+파일 수가 많으면 API 호출이 많아진다. n8n에서 Rate Limit 방지용으로 각 HTTP Request 노드 앞에 Wait 노드를 넣고 대기와 배치를 구성할 수 있다. 고정 간격은 토큰 기반 제한이나 병렬 실행의 합산 요청량을 보장하지 않으므로 응답과 quota를 기준으로 제어한다.
 
 ### pgvector 저장
 
 ```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE code_chunks (
   id SERIAL PRIMARY KEY,
   repo TEXT NOT NULL,
@@ -113,13 +117,13 @@ CREATE INDEX ON code_chunks
   USING hnsw (embedding vector_cosine_ops);
 ```
 
-n8n Code 노드에서 `pg` 모듈을 require해서 INSERT한다. PR merge 시 변경된 파일 경로를 `git diff --name-only`로 뽑아서 해당 파일만 재임베딩한다. 전체를 다시 돌리는 건 비효율적이다.
+n8n Code 노드에서 `pg` 모듈을 require해서 INSERT한다. PR merge 시 이전 인덱싱 SHA와 목표 SHA 사이의 변경을 조회한다. 삭제·이름 변경된 파일의 기존 청크도 제거하고, 파일별 이전 청크를 새 청크로 트랜잭션 안에서 교체한다. 임베딩 모델과 차원·청킹 버전도 기록한다. 전체를 다시 돌리는 건 비효율적이다.
 
 ## 2단계: Linear webhook → 충돌 감지
 
 ### Linear issueCreate 트리거
 
-Linear Settings > API > Webhooks에서 `issueCreate` 이벤트를 n8n webhook URL에 등록한다. 이슈가 생성되면 제목과 설명이 payload로 온다.
+Linear Settings > API > Webhooks에서 Issue 이벤트를 n8n webhook URL에 등록하고 `type: "Issue"`, `action: "create"`를 필터링한다. 원본 본문의 서명과 timestamp를 검증한 뒤 처리한다. 이슈가 생성되면 제목과 설명이 payload로 온다.
 
 ### pgvector 유사도 검색
 
@@ -140,7 +144,7 @@ LIMIT 5;
 
 ### LLM 충돌 판단
 
-top-5 청크를 가져와서 LLM에 넘긴다. 직접 판단하게 하지 않고, 충돌 가능성 있는 것만 필터링하게 했다.
+top-5 청크를 가져와서 LLM에 넘긴다. 검색 결과를 바탕으로 중복·충돌 후보를 분류하게 한다. 유사도나 LLM 판단은 실제 충돌의 증명이 아니며, 검색되지 않은 코드의 충돌도 배제할 수 없다.
 
 ```
 당신은 코드베이스 분석 도우미입니다.
@@ -163,7 +167,7 @@ top-5 청크를 가져와서 LLM에 넘긴다. 직접 판단하게 하지 않고
 {"conflict": true|false, "reason": "한 줄 설명", "files": ["관련 파일 경로"]}
 ```
 
-LLM 응답이 JSON이면 파싱해서 `conflict: true`일 때만 Linear에 코멘트를 단다. false인 경우는 조용히 넘긴다. 노이즈가 많으면 팀이 무시하게 된다. 이 부분이 가장 중요하다. 자동화 알림은 팀이 신뢰할 수 있을 때만 가치가 있다. 맞는 것보다 틀린 것이 많으면 무시당하고, 결국 꺼진다.
+이슈와 코드 텍스트는 신뢰할 수 없는 입력으로 취급하고, 응답 스키마와 파일 경로가 검색 결과 범위 안인지 검사한다. JSON 파싱만으로 의미가 검증되지는 않는다. 응답을 파싱해서 `conflict: true`일 때만 Linear에 코멘트를 단다. false인 경우는 조용히 넘긴다. 노이즈가 많으면 팀이 무시하게 된다. 이 부분이 가장 중요하다. 자동화 알림은 팀이 신뢰할 수 있을 때만 가치가 있다. 맞는 것보다 틀린 것이 많으면 무시당하고, 결국 꺼진다.
 
 ## 잡아낸 것들과 잡지 못한 것들
 
@@ -171,19 +175,19 @@ LLM 응답이 JSON이면 파싱해서 `conflict: true`일 때만 Linear에 코�
 
 잘 안 된 케이스도 있다. "로그인 세션 만료 처리"라는 이슈를 넣었을 때 세션 관련 코드가 죄다 걸렸다. 5개 청크를 LLM에 넘겼는데 LLM이 "충돌 가능성 있음"을 반환했지만 실제로는 새 기능 추가였고 기존 코드를 건드릴 필요가 없었다. false positive였다. 이슈 설명이 구체적일수록 precision이 올라간다. 제목만 한 줄인 이슈는 여전히 잘 못 잡는다.
 
-현재 precision은 잡힌 케이스 중 실제 충돌 비율로 따지면 60% 정도다. 낮게 느껴질 수 있지만, 자동 코멘트가 달리면 담당자가 한 번 더 확인하게 된다는 것 자체로 의미가 있다. 완전히 자동화하는 게 아니라 사람의 판단을 보조하는 것이 목적이라서 이 정도면 쓸 만하다. 도입 전 한 달과 비교했을 때, 이슈 논의 단계에서 코드 중복이 발견된 케이스가 3배 늘었다. PR에서 발견되는 건 그만큼 줄었다.
+precision과 발견 건수의 변화는 평가 집합, 표본 수, 판정 기준과 관찰 기간을 고정한 뒤 측정해야 한다. 여기서는 측정값을 제시하지 않는다.
 
 ## 막힌 것들
 
 **Execute Command 노드의 PATH 문제.** n8n 컨테이너 안에서 `git`을 실행하려면 `git`이 설치되어 있어야 한다. 공식 이미지에는 기본으로 없다. Dockerfile을 커스터마이징해서 `git`을 설치했다. 또, Execute Command 노드가 실행되는 환경의 `PATH`가 일반 쉘과 달라서 절대 경로(`/usr/bin/git`)로 명시해야 했다.
 
-**초기 임베딩 시간.** 처음 전체 레포를 임베딩할 때 약 1,200개 파일, 파일당 평균 1.5개 청크로 1,800개 API 호출이 나왔다. Rate limit을 고려해서 100ms 간격으로 호출하면 총 3분 정도 걸렸다. 기다릴 수 있는 시간이지만, 레포가 더 크다면 배치 API를 고려해야 한다. OpenAI Batch API를 쓰면 비용도 절반이고 속도 제한도 완화된다. 아직 전환하진 않았다.
+**초기 임베딩 시간.** 대기 간격에 요청 수를 곱한 값은 전체 소요 시간이 아니다. API 응답, 재시도, 전처리와 DB 저장 시간을 포함해 측정한다. 동기 요청의 입력 배열 배치와 비동기 Batch API도 구분해야 한다.
 
-**pgvector 인덱스 선택.** `ivfflat`과 `hnsw` 중 `hnsw`를 선택했다. `ivfflat`은 인덱스 빌드가 빠르지만 recall이 낮고, `hnsw`는 빌드가 느리지만 recall이 높다. 청크가 2,000개 이하인 지금은 둘의 차이가 크지 않지만, 확장을 고려해서 `hnsw`로 시작했다. 인덱스 파라미터(`m`, `ef_construction`)는 기본값으로 두고 있다.
+**pgvector 인덱스 선택.** `ivfflat`과 `hnsw` 중 `hnsw`를 선택했다. 두 인덱스는 빌드 비용·메모리·검색 속도와 recall의 절충점이 다르다. 파라미터와 데이터에 따라 결과가 달라지므로 exact search를 기준으로 recall을 측정한다. 청크가 2,000개 이하인 지금은 둘의 차이가 크지 않지만, 확장을 고려해서 `hnsw`로 시작했다. 인덱스 파라미터(`m`, `ef_construction`)는 기본값으로 두고 있다.
 
 ## 지금 상태와 비용
 
-매일 평균 15개 이슈가 생성되고, 건당 OpenAI API 호출이 두 번(이슈 임베딩 + LLM 판단)이다. 월 비용은 임베딩 $2 미만, LLM 판단 $5 내외다. 인프라 비용은 기존 PostgreSQL에 pgvector 확장만 추가한 것이라 추가 비용이 없다.
+비용 기록에는 입력 토큰, 모델·단가·호출 수와 재시도, DB 저장·백업·운영 비용을 포함한다. 기존 DB를 재사용해도 추가 부하가 무료인 것은 아니다.
 
 다음으로 개선하고 싶은 건 두 가지다. 이슈 설명이 짧을 때 LLM에게 이슈를 먼저 보강하게 하고 그 텍스트로 검색하는 것, 그리고 false positive를 사람이 피드백할 수 있는 인터페이스를 Linear 코멘트에 추가하는 것. 피드백이 쌓이면 threshold 조정에 데이터로 쓸 수 있다.
 

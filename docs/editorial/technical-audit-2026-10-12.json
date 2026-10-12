@@ -1,0 +1,614 @@
+{
+  "content/drafts/ai-agent-tests-and-git.md": {
+    "status": "corrected",
+    "findings": [
+      "테스트 통과의 보장 범위 보완",
+      "git restore의 index 기준과 파괴적 reset 안내 수정"
+    ],
+    "sources": []
+  },
+  "content/drafts/batch-query-excel-stream-memory.md": {
+    "status": "corrected",
+    "findings": [
+      "최대 ID 경계는 커밋 시점 스냅샷을 보장하지 않음을 보완"
+    ],
+    "sources": [
+      "https://xuri.me/excelize/en/stream.html"
+    ]
+  },
+  "content/drafts/generated-code-edit-hooks.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·경계 조건·예제 형식·미실행 검증 구분 검토. 명확한 오류 미발견"
+    ],
+    "sources": [
+      "https://code.claude.com/docs/en/hooks"
+    ]
+  },
+  "content/drafts/grpc-compile-service-job-state.md": {
+    "status": "corrected",
+    "findings": [
+      "동일 revision의 다른 작업이 공개 결과를 덮어쓰는 경합 방지"
+    ],
+    "sources": []
+  },
+  "content/drafts/lambda-media-processing-pipeline.md": {
+    "status": "reviewed",
+    "findings": [
+      "구조·실패 조건·검증 범위 검토. 실제 외부 연동과 성능 측정은 미실행으로 명시되어 있음"
+    ],
+    "sources": []
+  },
+  "content/drafts/llm-bot-channel-adapter-tool-execution.md": {
+    "status": "corrected",
+    "findings": [
+      "대화 상태 키에 사용한 ThreadID를 수신 타입에도 추가"
+    ],
+    "sources": [
+      "https://docs.slack.dev/authentication/verifying-requests-from-slack/"
+    ]
+  },
+  "content/drafts/msa-agent-contract-verification.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·경계 조건·예제 형식·미실행 검증 구분 검토. 명확한 오류 미발견"
+    ],
+    "sources": []
+  },
+  "content/drafts/mysql-postgresql-behavior-migration.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·예제·한계 검토 완료. 실행되지 않은 통합 검증은 결과로 취급하지 않음."
+    ],
+    "sources": []
+  },
+  "content/drafts/order-sync-worker-reconciliation.md": {
+    "status": "reviewed",
+    "findings": [
+      "검토한 범위에서 개념상 오류 없음. 설계 예제와 실제 실행 결과의 범위를 구분함."
+    ],
+    "sources": []
+  },
+  "content/drafts/payment-outbox-idempotency-recovery.md": {
+    "status": "reviewed",
+    "findings": [
+      "검토한 범위에서 개념상 오류 없음. 설계 예제와 실제 실행 결과의 범위를 구분함."
+    ],
+    "sources": []
+  },
+  "content/drafts/purchase-inventory-idempotent-batch.md": {
+    "status": "reviewed",
+    "findings": [
+      "검토한 범위에서 개념상 오류 없음. 설계 예제와 실제 실행 결과의 범위를 구분함."
+    ],
+    "sources": []
+  },
+  "content/drafts/redis-schema-go-code-generation.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·예제·한계 검토 완료. 실행되지 않은 통합 검증은 결과로 취급하지 않음."
+    ],
+    "sources": []
+  },
+  "content/drafts/redis-shared-subscription-lifecycle.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·예제·한계 검토 완료. 실행되지 않은 통합 검증은 결과로 취급하지 않음."
+    ],
+    "sources": []
+  },
+  "content/drafts/rules-onnx-inference-api.md": {
+    "status": "reviewed",
+    "findings": [
+      "구조·실패 조건·검증 범위 검토. 실제 외부 연동과 성능 측정은 미실행으로 명시되어 있음"
+    ],
+    "sources": [
+      "https://onnxruntime.ai/docs/api/python/api_summary.html"
+    ]
+  },
+  "content/drafts/s3-storage-migration-read-fallback.md": {
+    "status": "reviewed",
+    "findings": [
+      "구조·실패 조건·검증 범위 검토. 실제 외부 연동과 성능 측정은 미실행으로 명시되어 있음"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+    ]
+  },
+  "content/drafts/shared-agent-config-export.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·경계 조건·예제 형식·미실행 검증 구분 검토. 명확한 오류 미발견"
+    ],
+    "sources": [
+      "https://developers.openai.com/codex/guides/agents-md",
+      "https://code.claude.com/docs/en/memory"
+    ]
+  },
+  "content/drafts/skill-marketplace-go-cli-tui.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·경계 조건·예제 형식·미실행 검증 구분 검토. 명확한 오류 미발견"
+    ],
+    "sources": []
+  },
+  "content/posts/2026-04-22-typescript-6-corsa.md": {
+    "status": "corrected",
+    "findings": [
+      "module 옵션 조합, deprecated/removed 혼동, global types 범위, target 기본값, codemod 범위, 벤치마크 출처 수정.",
+      "확인되지 않은 WASM 발언·재작성 역사·프레임워크 현황 단정 제거"
+    ],
+    "sources": [
+      "https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/",
+      "https://devblogs.microsoft.com/typescript/typescript-native-port/"
+    ]
+  },
+  "content/posts/2026-04-24-graphql-vs-rest-2026.md": {
+    "status": "corrected",
+    "findings": [
+      "근거 없는 75% 수치 제거. DataLoader 요청 범위·누락값, HTTP GET 가능성, 유한 쿼리와 문법 오류, tRPC 호출 불가능 단정 수정."
+    ],
+    "sources": [
+      "https://github.com/graphql/dataloader",
+      "https://graphql.github.io/graphql-over-http/draft/",
+      "https://trpc.io/docs/rpc"
+    ]
+  },
+  "content/posts/2026-04-27-event-driven-architecture.md": {
+    "status": "corrected",
+    "findings": [
+      "Redis 그룹 시작 ID로 기존 이벤트를 누락하는 예제 수정",
+      "BullMQ Cluster, Kafka KRaft, 중복 전달 설명 수정",
+      "잘못된 JetStream API와 근거 없는 성능·도구 선택 기준 제거",
+      "Outbox 순회 중첩 방지 및 이벤트 ID·다중 발행자 한계 명시"
+    ],
+    "sources": [
+      "https://redis.io/docs/latest/commands/xgroup-create/",
+      "https://docs.bullmq.io/guide/redis-tm-hosting/aws-memorydb",
+      "https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/"
+    ]
+  },
+  "content/posts/2026-04-27-islands-architecture-server-components.md": {
+    "status": "corrected",
+    "findings": [
+      "SSR/hydration 및 RSC/Islands 분류 수정. use client 파일 경계와 비동기 params 수정."
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/page",
+      "https://react.dev/reference/rsc/use-client",
+      "https://svelte.dev/docs/kit/page-options"
+    ]
+  },
+  "content/posts/2026-04-27-typescript-7-beta.md": {
+    "status": "corrected",
+    "findings": [
+      "5.x→6 기본값을 7 전용 변경으로 소개한 표 수정. Beta 안정성·WASM 해결 및 개별 도구 일정의 과장 제거."
+    ],
+    "sources": [
+      "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta/",
+      "https://raw.githubusercontent.com/microsoft/typescript-go/main/CHANGES.md"
+    ]
+  },
+  "content/posts/2026-04-28-ai-era-cs-basics.md": {
+    "status": "corrected",
+    "findings": [
+      "자료구조 복잡도의 평균·최악 조건 구분",
+      "AI 능력의 절대적 단정 제거"
+    ],
+    "sources": []
+  },
+  "content/posts/2026-04-28-go-goroutine-interface.md": {
+    "status": "corrected",
+    "findings": [
+      "닫힌 채널의 zero-value 무한 처리 수정. pointer method set·Go 언어 버전·GOMAXPROCS 및 실행 중 취소 설명 수정."
+    ],
+    "sources": [
+      "https://go.dev/blog/container-aware-gomaxprocs",
+      "https://go.dev/ref/spec"
+    ]
+  },
+  "content/posts/2026-04-30-go-leaderboard-redis-cache.md": {
+    "status": "corrected",
+    "findings": [
+      "singleflight의 프로세스 범위·context 공유, 캐시 재오염 경합 및 DB fallback 용량 한계 수정."
+    ],
+    "sources": [
+      "https://pkg.go.dev/golang.org/x/sync/singleflight"
+    ]
+  },
+  "content/posts/2026-04-30-graphql-dataloader-go.md": {
+    "status": "corrected",
+    "findings": [
+      "fallback의 map→slice 반환 타입 오류 수정",
+      "in-flight 결과 공유로 배치 간 중복 조회 제거",
+      "공통 fetch context를 요청 수명으로 변경하고 size dispatch 비동기화",
+      "생성자 누락 보완, 타이머에 의존한 테스트 조건 수정",
+      "취소 우선순위·배치 크기 상한·오류 캐시 범위 명시"
+    ],
+    "sources": [
+      "https://github.com/graphql/dataloader",
+      "https://go.dev/ref/spec#Select_statements"
+    ]
+  },
+  "content/posts/2026-04-30-js-immutability.md": {
+    "status": "corrected",
+    "findings": [
+      "structuredClone 오류 타입·클래스 복사, React 비교·메모이제이션, 철회된 Record/Tuple 상태, 배열 복사 비용 수정."
+    ],
+    "sources": [
+      "https://html.spec.whatwg.org/multipage/structured-data.html",
+      "https://react.dev/reference/react/memo",
+      "https://github.com/tc39/proposal-record-tuple"
+    ]
+  },
+  "content/posts/2026-04-30-js-prototype.md": {
+    "status": "corrected",
+    "findings": [
+      "prototype 속성 일반화, new 시뮬레이션 반환 판정, 정적 상속 누락, 실제로 전역을 오염시키지 않는 pollution 출력 수정."
+    ],
+    "sources": [
+      "https://tc39.es/ecma262/#sec-ordinarycreatefromconstructor"
+    ]
+  },
+  "content/posts/2026-04-30-n8n-linear-series-1.md": {
+    "status": "corrected",
+    "findings": [
+      "버전·self-hosting 비용과 외부 데이터 전송 범위 수정",
+      "Code 모드·트리거 payload 경로 수정",
+      "PR URL 중복키의 업데이트 누락과 고정 대기의 한계 보완",
+      "개인 경험 원자료 미확인 표시"
+    ],
+    "sources": [
+      "https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.linear/"
+    ]
+  },
+  "content/posts/2026-04-30-n8n-linear-series-2.md": {
+    "status": "corrected",
+    "findings": [
+      "n8n 실행 환경·권한과 Linear 이벤트 형식 수정",
+      "문자/토큰·요청 배치·shallow git diff 및 삭제 파일 갱신 조건 보완",
+      "확인할 수 없는 precision·소요 시간·비용 수치 제거",
+      "유사도와 실제 충돌 판정 구분"
+    ],
+    "sources": [
+      "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.executecommand/",
+      "https://linear.app/developers/webhooks",
+      "https://developers.openai.com/api/docs/guides/embeddings"
+    ]
+  },
+  "content/posts/2026-05-11-agent-tool-list-token-efficiency.md": {
+    "status": "corrected",
+    "findings": [
+      "도구 스키마 상시 전송의 조건과 캐시 구분",
+      "CLI 실행 자체와 모델 밖 prefetch 구분",
+      "예시 YAML 형식·디렉터리 생성 보완"
+    ],
+    "sources": [
+      "https://github.blog/ai-and-ml/github-copilot/improving-token-efficiency-in-github-agentic-workflows/"
+    ]
+  },
+  "content/posts/2026-05-11-entgo-series-1-getting-started.md": {
+    "status": "corrected",
+    "findings": [
+      "다른 ORM을 DB-first로 일반화한 비교 수정."
+    ],
+    "sources": [
+      "https://entgo.io/docs/getting-started/"
+    ]
+  },
+  "content/posts/2026-05-14-managed-agents-division-of-labor.md": {
+    "status": "corrected",
+    "findings": [
+      "프로세스 책임 분리와 멀티 에이전트를 동일시한 설명 수정",
+      "실패 재시도 분류 및 분업 비용 보완"
+    ],
+    "sources": [
+      "https://www.anthropic.com/engineering/managed-agents"
+    ]
+  },
+  "content/posts/2026-05-20-entgo-series-4-predicate-traversal-query.md": {
+    "status": "corrected",
+    "findings": [
+      "traversal 방향 설명 수정."
+    ],
+    "sources": [
+      "https://entgo.io/docs/traversals/"
+    ]
+  },
+  "content/posts/2026-06-09-cancel-and-refund-are-different.md": {
+    "status": "corrected",
+    "findings": [
+      "READY의 의미 및 승인 경합 전제 누락 수정. 미지원 상태의 성공 반환 제거. 원자성·환불 멱등성·결과 불명확 한계 명시."
+    ],
+    "sources": [
+      "https://docs.stripe.com/api/idempotent_requests"
+    ]
+  },
+  "content/posts/2026-06-09-do-not-confirm-order-from-browser-payment.md": {
+    "status": "corrected",
+    "findings": [
+      "CANCELLED 조기 반환이 늦은 승인의 보상 처리를 누락. 거래 ID 확인 추가. TOCTOU와 웹훅 인증 및 제공자별 정책 명시."
+    ],
+    "sources": [
+      "https://docs.stripe.com/webhooks"
+    ]
+  },
+  "content/posts/2026-06-09-outbox-between-db-and-queue.md": {
+    "status": "corrected",
+    "findings": [
+      "PUBLISHING 고착 복구 조건 및 소비자에 전달할 안정적 이벤트 ID 누락 수정."
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+    ]
+  },
+  "content/posts/2026-06-09-sqs-consumer-after-first-implementation.md": {
+    "status": "corrected",
+    "findings": [
+      "잘못된 메시지의 로그 후 삭제로 인한 유실 수정. 실제 redrive 설정·FIFO 적용 제한 명시."
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+    ]
+  },
+  "content/posts/2026-06-15-entgo-unique-index-constraint.md": {
+    "status": "corrected",
+    "findings": [
+      "모든 ConstraintError를 이메일 중복으로 분류하는 오류 수정. 생략된 필드 전제와 optional edge 명시."
+    ],
+    "sources": [
+      "https://entgo.io/docs/schema-indexes/",
+      "https://www.postgresql.org/docs/18/errcodes-appendix.html"
+    ]
+  },
+  "content/posts/2026-06-16-entgo-hooks-interceptors-model-change-flow.md": {
+    "status": "corrected",
+    "findings": [
+      "soft delete가 삭제 builder로 계속 진행하는 오류 수정. 상태검사 경합·bulk 우회·커밋 의미·intercept 설정 명시."
+    ],
+    "sources": [
+      "https://entgo.io/docs/interceptors/",
+      "https://entgo.io/docs/hooks/"
+    ]
+  },
+  "content/posts/2026-07-08-entgo-mixin-domain-boundary.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·예제·한계 검토 완료. 실행되지 않은 통합 검증은 결과로 취급하지 않음."
+    ],
+    "sources": []
+  },
+  "content/posts/2026-senior-as-code-editor.md": {
+    "status": "corrected",
+    "findings": [
+      "의견·개인 관찰과 측정 결과 구분. 개인 경험의 원자료는 저장소에서 확인할 수 없음"
+    ],
+    "sources": []
+  },
+  "content/posts/ai-review-scope-evidence.md": {
+    "status": "reviewed",
+    "findings": [
+      "개념·경계 조건·예제 형식·미실행 검증 구분 검토. 명확한 오류 미발견"
+    ],
+    "sources": []
+  },
+  "content/posts/context-engineering.md": {
+    "status": "corrected",
+    "findings": [
+      "지원되지 않는 .claudeignore 안내를 권한·탐색 설정 설명으로 교체",
+      "단순 요약과 compaction, 프롬프트와 컨텍스트의 관계 수정",
+      "근거 없는 효과와 줄 수 제한 단정 제거"
+    ],
+    "sources": [
+      "https://code.claude.com/docs/en/permissions",
+      "https://code.claude.com/docs/en/memory",
+      "https://developers.openai.com/codex/guides/agents-md"
+    ]
+  },
+  "content/posts/developer-virtues-in-ai-era.md": {
+    "status": "corrected",
+    "findings": [
+      "Workers의 Node.js 호환 API 지원 설명 수정"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/workers/runtime-apis/nodejs/"
+    ]
+  },
+  "content/posts/entgo-series-2-fields-optional-nillable.md": {
+    "status": "corrected",
+    "findings": [
+      "Enum의 DB 제약 보장 과장 수정, Immutable의 적용 범위 명시."
+    ],
+    "sources": [
+      "https://entgo.io/docs/schema-fields/",
+      "https://entgo.io/docs/migration/enum-types/"
+    ]
+  },
+  "content/posts/entgo-series-3-edges-relationship-design.md": {
+    "status": "corrected",
+    "findings": [
+      "Unique는 최대 cardinality이며 관계 존재를 강제하지 않음을 명시."
+    ],
+    "sources": [
+      "https://entgo.io/docs/schema-edges/"
+    ]
+  },
+  "content/posts/frontend-performance-optimization.md": {
+    "status": "corrected",
+    "findings": [
+      "React key와 렌더링 설명 수정",
+      "근거 없는 성능 수치 제거",
+      "preload 중복 다운로드, tree shaking 설정 조건 보완",
+      "passive listener, throttle, Canvas2D/OffscreenCanvas 개념 수정"
+    ],
+    "sources": [
+      "https://web.dev/articles/rendering-performance",
+      "https://webpack.js.org/guides/tree-shaking/",
+      "https://developer.chrome.com/blog/scrolling-intervention"
+    ]
+  },
+  "content/posts/go-graphql-ent-gqlgen.md": {
+    "status": "corrected",
+    "findings": [
+      "MutationCreate가 mutation 필드까지 생성한다는 오류 수정",
+      "cursor 성능·변경 안정성 일반화 수정",
+      "트랜잭션 client 사용 조건과 N+1 쿼리 수 범위 보완"
+    ],
+    "sources": [
+      "https://entgo.io/docs/tutorial-todo-gql-mutation-input/"
+    ]
+  },
+  "content/posts/go-msa-architecture.md": {
+    "status": "corrected",
+    "findings": [
+      "REST 프로토콜·성능 일반화, Kafka 버전 설명 수정",
+      "SSO와 인가 분리, JWT 검증 조건 추가",
+      "근거 없는 성능·리소스 수치 제거"
+    ],
+    "sources": [
+      "https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/",
+      "https://www.rfc-editor.org/rfc/rfc9700.html"
+    ]
+  },
+  "content/posts/graphql-input-options-compatibility.md": {
+    "status": "reviewed",
+    "findings": [
+      "검토한 범위에서 개념상 오류 없음. 설계 예제와 실제 실행 결과의 범위를 구분함."
+    ],
+    "sources": []
+  },
+  "content/posts/grpc-errdetails-graphql-error-mapping.md": {
+    "status": "corrected",
+    "findings": [
+      "필드 실행 오류 응답에 필수 data 항목 추가. nullable 필드와 루트 null 전파 구분."
+    ],
+    "sources": [
+      "https://spec.graphql.org/September2025/#sec-Execution-Result"
+    ]
+  },
+  "content/posts/harness-engineering.md": {
+    "status": "corrected",
+    "findings": [
+      "역할 선언과 권한 강제 구분",
+      "하네스만으로 모델 교체·결정성을 보장한다는 단정 수정"
+    ],
+    "sources": []
+  },
+  "content/posts/just-use-postgres.md": {
+    "status": "corrected",
+    "findings": [
+      "RAG에 벡터 검색 필수라는 오류, 음의 내적 연산자, 차원만으로 호환성 판정 및 전용 DB 기능 일반화 수정."
+    ],
+    "sources": [
+      "https://github.com/pgvector/pgvector",
+      "https://arxiv.org/abs/2005.11401"
+    ]
+  },
+  "content/posts/k8s-series-1-basics.md": {
+    "status": "corrected",
+    "findings": [
+      "컨테이너 재시작과 Pod 대체 구분. controller의 API watch 및 ReplicaSet 수 설명 수정."
+    ],
+    "sources": [
+      "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "https://kubernetes.io/docs/concepts/architecture/controller/"
+    ]
+  },
+  "content/posts/k8s-series-2-helm.md": {
+    "status": "corrected",
+    "findings": [
+      "dependency condition 누락과 appVersion 효과 오해 수정. 차트 예시·DB 연결·rollback 범위 명시."
+    ],
+    "sources": [
+      "https://helm.sh/docs/topics/charts/"
+    ]
+  },
+  "content/posts/k8s-series-3-argocd.md": {
+    "status": "corrected",
+    "findings": [
+      "자동 sync 시 rollback 불가와 history ID, Helm 사용 범위·namespace 전제·drift 원인 수정."
+    ],
+    "sources": [
+      "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+      "https://argo-cd.readthedocs.io/en/stable/user-guide/helm/"
+    ]
+  },
+  "content/posts/nodejs-24-upgrade-openssl35.md": {
+    "status": "corrected",
+    "findings": [
+      "URLPattern 전역 제공과 안정화 구분. 셸 파이프 문법 오류·util 대체의 realm 차이 수정. fs.truncate(fd)는 공식 24.0.0 EOL 근거 확인."
+    ],
+    "sources": [
+      "https://nodejs.org/en/blog/release/v24.0.0",
+      "https://raw.githubusercontent.com/nodejs/node/v24.0.0/doc/api/deprecations.md",
+      "https://raw.githubusercontent.com/nodejs/node/v24.0.0/doc/api/url.md"
+    ]
+  },
+  "content/posts/postgres-bulk-upsert-dedup-chunks.md": {
+    "status": "reviewed",
+    "findings": [
+      "검토한 범위에서 개념상 오류 없음. 설계 예제와 실제 실행 결과의 범위를 구분함."
+    ],
+    "sources": []
+  },
+  "content/posts/react-vs-svelte.md": {
+    "status": "corrected",
+    "findings": [
+      "Svelte 5 런타임 반응성과 React 훅 설명 수정",
+      "출처·측정 환경 없는 번들·벤치마크·생태계 수치 제거",
+      "RSC와 SSR 구분"
+    ],
+    "sources": [
+      "https://svelte.dev/docs/svelte/$derived",
+      "https://react.dev/reference/react/useMemo"
+    ]
+  },
+  "content/posts/serverless-overview.md": {
+    "status": "corrected",
+    "findings": [
+      "Lambda 환경 재사용·요금·런타임 책임, S3 이벤트 key 디코딩, HLS 시간 한계, GPU 지원과 근거 없는 성능/비용 일반화 수정."
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-content-structure.html",
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html"
+    ]
+  },
+  "content/posts/sqs-lambda-partial-batch-failure.md": {
+    "status": "reviewed",
+    "findings": [
+      "검토한 범위에서 개념상 오류 없음. 설계 예제와 실제 실행 결과의 범위를 구분함."
+    ],
+    "sources": []
+  },
+  "content/posts/versioned-ranking-active-batch.md": {
+    "status": "corrected",
+    "findings": [
+      "부분 결과 노출의 전제인 분할 커밋 명시."
+    ],
+    "sources": [
+      "https://www.postgresql.org/docs/18/mvcc.html"
+    ]
+  },
+  "content/posts/web-authentication-authorization.md": {
+    "status": "corrected",
+    "findings": [
+      "401/403·API Key·JWT·SameSite 개념 수정",
+      "세션 고정 방지 및 안전하지 않은 OAuth/refresh 예제를 명시적 검증 절차로 교체",
+      "Passkey 동기화와 피싱 저항성 범위 수정"
+    ],
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9700.html",
+      "https://expressjs.com/en/resources/middleware/session.html",
+      "https://www.w3.org/TR/webauthn-3/"
+    ]
+  },
+  "content/posts/why-tests-matter.md": {
+    "status": "corrected",
+    "findings": [
+      "NaN/Infinity가 입력 검증을 통과하는 오류 수정",
+      "테스트 보장 범위와 금액 반올림 정책 한계 명시"
+    ],
+    "sources": []
+  }
+}

@@ -85,7 +85,7 @@ func (Card) Edges() []ent.Edge {
 }
 ```
 
-양쪽에 `Unique()`가 붙으면 `User`는 카드 하나, `Card`는 소유자 하나를 가진다. 이 경우 조회 API도 `All()`보다 `Only()`가 더 자연스럽다.
+양쪽에 `Unique()`가 붙으면 `User`는 최대 카드 하나, `Card`는 최대 소유자 하나를 가진다. 관계 존재를 강제하려면 해당 방향의 `Required()`가 별도로 필요하다. 이 경우 조회 API도 `All()`보다 `Only()`가 더 자연스럽다.
 
 ### 1:N 관계
 
@@ -107,7 +107,7 @@ func (Pet) Edges() []ent.Edge {
 }
 ```
 
-여기서는 `Pet` 쪽만 `Unique()`가 붙는다. 즉 각 pet은 owner 하나만 가지지만, user는 여러 pet을 가질 수 있다.
+여기서는 `Pet` 쪽만 `Unique()`가 붙는다. 즉 각 pet은 owner를 최대 하나 가지지만, user는 여러 pet을 가질 수 있다.
 
 ### N:M 관계
 

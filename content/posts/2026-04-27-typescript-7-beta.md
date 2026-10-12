@@ -9,7 +9,7 @@ description: "TypeScript 7.0 Beta — Go 기반 컴파일러, 10배 빠름. 마�
 
 2026년 4월 21일 Microsoft가 TypeScript 7.0 Beta를 공개했다. Project Corsa — Go 포팅 결과물이다.
 
-타입 체킹 로직은 6.0과 동일하다. Bloomberg, Figma, Google 등에서 수개월 검증 완료.
+6.0과의 호환성을 목표로 한 포트다. 이 글은 2026년 4월 Beta 발표 시점의 내용이며 이후 stable 릴리스 현황은 별도로 확인해야 한다.
 
 ## 설치와 실행
 
@@ -30,15 +30,15 @@ npx tsgo --builders 4 --checkers 4
 npx tsgo --singleThreaded
 ```
 
-## tsconfig: 7.0에서 달라지는 기본값
+## tsconfig: 5.x에서 6.0·7.0으로 바뀐 기본값
 
-| 옵션 | 이전 | 7.0 |
+| 옵션 | 5.x 기본값 | 6.0·7.0 |
 |---|---|---|
 | `strict` | `false` | `true` |
 | `module` | `commonjs` | `esnext` |
 | `noUncheckedSideEffectImports` | `false` | `true` |
 | `rootDir` | (자동 감지) | `./` |
-| `types` | `["*"]` | `[]` |
+| `types` | visible @types 자동 포함 | `[]` |
 
 `types: []` 변경으로 `@types/*` 패키지를 명시해야 한다:
 
@@ -73,13 +73,13 @@ diff tsc-output.txt tsgo-output.txt
 
 ## 프로덕션에 써도 되나?
 
-공식 발표 기준으로 "지금 당장 써도 된다". 타입 체킹 로직은 6.0과 동일하고 대형 코드베이스에서 검증됐다.
+Beta 발표는 production-ready에 가깝다고 설명하지만 stable 릴리스와 동일한 보장은 아니다. 프로젝트의 진단·출력·사용 도구를 함께 비교해야 한다.
 
 [6.0 포스트](/blog/2026-04-22-typescript-6-corsa)에서 제기한 리스크 중 Beta 시점에서 달라진 것과 아직 남은 것을 정리한다.
 
-**해소된 것:** WASM 퍼포먼스 우려 — Beta 기준 브라우저 에디터 툴링은 아직 6.0 기반을 유지하므로 당장 영향 없음. 동작 일치성 — Bloomberg, Figma, Google 등 대형 코드베이스 실측으로 타입 체킹 결과 동일성 검증 완료.
+**별도 확인이 필요한 것:** 네이티브 CLI 결과만으로 브라우저/WASM의 성능 문제가 해결됐다고 판단할 수 없다. 대형 코드베이스 검증도 모든 프로그램의 동작 일치를 증명하지는 않는다.
 
-**아직 남은 것:** programmatic API 미완성. ts-node, ts-jest, typescript-eslint 등은 7.1까지 6.0 API 의존 상태다. 내부 컴파일러 API에 의존하는 커스텀 트랜스포머나 빌드 플러그인을 쓰는 프로젝트는 7.1 이후까지 전환을 미루는 게 낫다.
+**아직 남은 것:** programmatic API 미완성. 안정적인 programmatic API는 발표 시점에 7.1로 계획돼 있었다. ts-node, ts-jest, typescript-eslint 등 개별 도구의 대응 시점은 해당 릴리스에서 확인한다. 내부 컴파일러 API에 의존하는 커스텀 트랜스포머나 빌드 플러그인을 쓰는 프로젝트는 7.1 이후까지 전환을 미루는 게 낫다.
 
 ---
 

@@ -98,7 +98,7 @@ state.user.role = 'user'; // 이제 실패
 
 실무에서 `Object.freeze`는 주로 설정 객체, 열거형 상수, 외부에 노출되는 API 응답 객체처럼 "한 번 만들고 변경할 일이 없는" 데이터에 쓴다. 동적으로 바뀌는 상태에 쓰기엔 다루기 불편하다.
 
-## structuredClone(): 2022년 표준화된 깊은 복사
+## structuredClone(): 구조화된 데이터의 깊은 복사
 
 불변성을 지키는 가장 직접적인 방법은 수정이 필요할 때 원본을 바꾸지 않고 복사본을 만드는 것이다. 그런데 JS에서 객체를 복사하는 방법이 여러 가지인데, 각자 한계가 다르다.
 
@@ -112,7 +112,7 @@ const clone = JSON.parse(JSON.stringify(original));
 
 간단하지만 문제가 많다. `Date` 객체가 문자열로 변환되고, `Map`과 `Set`은 빈 객체로 변한다. `undefined`와 `Function`은 통째로 사라진다. `Symbol` 키를 가진 속성도 복사되지 않는다.
 
-이 문제를 해결하기 위해 2022년 브라우저와 Node.js 17+에 `structuredClone`이 표준으로 추가됐다.
+`structuredClone`은 HTML 표준에 정의된 API이며 Node.js에서는 17.0.0부터 전역 함수로 제공된다.
 
 ```javascript
 // Before: JSON 방식
@@ -126,7 +126,7 @@ const clone = structuredClone(original); // Date, Map, Set, ArrayBuffer 지원
 
 ```javascript
 const original = {
-  createdAt: new Date(),
+  createdAt: new Date("2026-01-01T00:00:00Z"),
   data: new Map([['key', 'value']]),
   tags: new Set(['a', 'b']),
 };
@@ -139,7 +139,7 @@ console.log(original.createdAt.getFullYear()); // 2026 — 그대로
 
 복사 후 `clone.createdAt`을 수정해도 `original.createdAt`은 바뀌지 않는다. 진짜 독립적인 복사본이다.
 
-단, `Function`이 포함된 객체는 복사할 수 없다. 클래스 인스턴스 메서드, 클로저, 이벤트 핸들러가 있으면 `TypeError`가 발생한다. DOM 노드도 복사되지 않는다. 순수 데이터 객체에는 잘 맞지만, 복잡한 클래스 인스턴스에는 맞지 않는다.
+단, `Function`이 포함된 객체는 복사할 수 없다. 복사 대상의 own property에 함수가 있으면 `DataCloneError` DOMException이 발생한다. 사용자 정의 클래스의 프로토타입 메서드는 복사되지 않으며, 인스턴스는 보통 일반 객체로 복사된다. DOM 노드도 복사되지 않는다. 순수 데이터 객체에는 잘 맞지만, 복잡한 클래스 인스턴스에는 맞지 않는다.
 
 또 하나 고려할 점은 성능이다. `structuredClone`은 객체 트리 전체를 복사한다. 객체 하나를 바꾸기 위해 1만 개 항목이 들어있는 배열 전체를 복사하는 것은 낭비다. 이 문제를 해결하는 게 다음에 나올 Immer다.
 
@@ -172,7 +172,7 @@ console.log(nextState.users[1] === state.users[1]); // true: Bob은 동일 참�
 
 `nextState`는 새 객체다. 하지만 변경되지 않은 `users[1]`(Bob)은 `state.users[1]`과 완전히 같은 참조를 공유한다. 복사하지 않았다.
 
-이 특성이 React에서 중요하게 작동한다. `React.memo`나 `useMemo`는 props나 값이 이전과 같은 참조인지(`===`) 비교해서 리렌더링 여부를 결정한다. `structuredClone`으로 전체를 복사하면 변경되지 않은 부분도 새 참조가 되어 불필요한 리렌더링이 발생한다. Immer는 바뀐 부분만 새 참조를 만들기 때문에, `memo`가 정확하게 작동한다.
+이 특성이 React에서 중요하게 작동한다. `React.memo`는 기본적으로 각 prop을 `Object.is`로 비교해 렌더링 생략을 판단한다. `useMemo`는 의존성을 `Object.is`로 비교해 계산 결과를 재사용하며 컴포넌트 렌더링 자체를 막지는 않는다. `structuredClone`으로 전체를 복사하면 변경되지 않은 부분도 새 참조가 되어 불필요한 리렌더링이 발생한다. Immer는 바뀐 부분만 새 참조를 만들기 때문에, `memo`가 정확하게 작동한다.
 
 ### React useState와 조합
 
@@ -214,7 +214,7 @@ function UserList() {
 
 지금까지 살펴본 도구들은 모두 라이브러리나 API다. 객체 자체는 여전히 mutable이고, 불변성은 코딩 관례와 도구의 조합으로 지킨다. 언어 레벨에서 아예 불변인 객체와 배열을 만들 수 있다면 어떨까.
 
-TC39의 Record & Tuple 제안이 이것을 목표로 한다. 2026년 현재 Stage 2 상태라 아직 표준이 아니다. 실무에 쓰기보다는 JavaScript가 향후 어떤 방향으로 가려는지 알아두는 차원에서 소개한다.
+TC39의 Record & Tuple 제안이 이것을 목표로 한다. 이 제안은 철회됐고 저장소는 2025년 4월에 보관 처리됐다. 아래 코드는 과거 제안의 문법이며 현재 JavaScript 문법으로 실행할 수 없다.
 
 ```javascript
 // Record: 불변 객체 리터럴 (# 접두사)
@@ -232,7 +232,7 @@ point.x = 10; // TypeError
 
 일반 객체는 내용이 같아도 참조가 다르면 `===`가 `false`다. Record와 Tuple은 값이 같으면 항상 `===`가 `true`다. 숫자나 문자열처럼 값 자체로 비교한다.
 
-이것이 실용화되면 React 상태 비교, Map/Set 키 사용, 메모이제이션에서 지금보다 훨씬 직관적인 코드를 쓸 수 있다. 당장은 Immer나 `structuredClone`으로 해결하고, 이 제안의 진행은 지켜보는 것이 현실적이다.
+철회된 제안의 표준화를 전제로 구현을 설계하지 않는다.
 
 ## 성능: 불변이 mutable보다 빠른 경우
 
@@ -240,9 +240,9 @@ point.x = 10; // TypeError
 
 **불변 방식이 오히려 빠른 대표적인 케이스는 변경 감지다.** mutable 객체에서 "이 데이터가 바뀌었나?"를 확인하려면 이전 상태와 현재 상태를 속성 하나하나 비교해야 한다. 객체가 크고 중첩이 깊을수록 비교 비용이 커진다.
 
-불변 방식에서는 다르다. 데이터가 바뀌면 반드시 새 참조가 생긴다. 바뀌지 않으면 참조가 그대로다. 그러므로 `prev === next` 한 번으로 변경 여부를 알 수 있다. React, Vue, Svelte가 렌더링 최적화에 참조 비교를 쓰는 이유가 바로 이것이다.
+불변 방식에서는 다르다. 데이터가 바뀌면 반드시 새 참조가 생긴다. 바뀌지 않으면 참조가 그대로다. 그러므로 `prev === next` 한 번으로 변경 여부를 알 수 있다. React의 메모이제이션에서는 이런 참조 안정성이 유용하다. Vue의 Proxy 반응성과 Svelte의 컴파일·반응성 모델을 같은 참조 비교 방식으로 일반화할 수는 없다.
 
-Immer의 구조적 공유를 쓰면 복사 비용도 최소화된다. 1,000개 항목 배열에서 하나만 바꾸면, 1,000개를 복사하지 않고 바뀐 항목과 그 조상만 새로 만든다. 나머지 999개는 참조를 공유한다.
+Immer의 구조적 공유를 쓰면 복사 비용도 최소화된다. 1,000개 항목 배열에서 객체 하나를 바꾸면 배열 자체는 새로 만들고 요소 참조를 복사한다. 바뀐 객체도 새로 만들지만 나머지 999개 객체의 내용은 복사하지 않고 참조를 공유한다.
 
 **반대로 mutable이 더 적합한 경우도 있다.** 수백만 건의 데이터를 루프로 처리할 때 매 이터레이션마다 새 객체를 만들면 가비지 컬렉터에 부담이 쌓인다. 게임 루프나 WebGL 렌더링처럼 초당 수십 번 실행되는 코드에서 메모리 할당이 병목이 되는 경우가 있다.
 
@@ -279,4 +279,4 @@ config.port = 8080; // TypeScript 오류: Cannot assign to 'port' because it is 
 
 - [Immer 공식 문서](https://immerjs.github.io/immer/) — produce, 구조적 공유, React 통합 가이드
 - [MDN: structuredClone()](https://developer.mozilla.org/en-US/docs/Web/API/structuredClone) — 지원 타입, 브라우저 호환성
-- [TC39 Record & Tuple 제안](https://github.com/tc39/proposal-record-tuple) — Stage 2 스펙 및 플레이그라운드
+- [TC39 Record & Tuple 제안](https://github.com/tc39/proposal-record-tuple) — 철회된 제안과 과거 문법

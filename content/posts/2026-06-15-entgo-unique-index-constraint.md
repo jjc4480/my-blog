@@ -51,7 +51,7 @@ user, err := client.User.
     SetName(name).
     Save(ctx)
 if err != nil {
-    if ent.IsConstraintError(err) {
+    if isEmailUniqueViolation(err) {
         return nil, ErrEmailAlreadyExists
     }
     return nil, err
@@ -59,6 +59,8 @@ if err != nil {
 
 return user, nil
 ```
+
+`isEmailUniqueViolation`은 별도로 구현할 오류 분류 함수다. `ent.IsConstraintError`만으로는 이메일 중복을 특정할 수 없다. FK나 다른 unique 제약 위반도 포함하기 때문이다. 사용하는 드라이버의 오류 체인에서 SQLSTATE와 constraint 이름을 확인한다. PostgreSQL의 unique 위반은 `23505`이며, 이름은 실제 migration에서 고정한 이메일 제약과 비교한다.
 
 중복 금지는 스키마에 두고, 에러 해석은 유스케이스에 둔다. 이 경계를 지키면 DB 규칙과 API 응답 정책이 서로 섞이지 않는다.
 
@@ -151,7 +153,7 @@ func (Street) Indexes() []ent.Index {
 }
 ```
 
-여기서 `edge.From(...).Unique()`는 하나의 `Street`가 하나의 `City`에 속한다는 관계의 카디널리티를 표현한다. `index.Fields("name").Edges("city").Unique()`는 같은 도시 안에서 같은 거리 이름을 막는다.
+여기서 `edge.From(...).Unique()`는 하나의 `Street`가 최대 하나의 `City`에 속한다는 관계의 카디널리티를 표현한다. `index.Fields("name").Edges("city").Unique()`는 같은 도시 안에서 같은 거리 이름을 막는다.
 
 둘은 서로 다른 규칙이다. 하나는 관계의 모양이고, 다른 하나는 관계 안에서의 중복 금지다. 둘 중 하나만 있으면 모델이 애매해진다.
 
@@ -170,7 +172,7 @@ func (Project) Indexes() []ent.Index {
 }
 ```
 
-이 예시는 세 가지 의도를 담고 있다.
+이 예시는 `status`와 `created_at` 필드를 Project 스키마에 추가했다는 전제다. 앞의 Fields 정의만으로는 해당 인덱스를 생성할 수 없다. 세 가지 의도를 담고 있다.
 
 -   조직별 상태 조회가 자주 일어난다.
 -   조직별 최신 프로젝트 목록을 자주 본다.

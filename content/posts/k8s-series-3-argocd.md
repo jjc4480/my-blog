@@ -31,7 +31,7 @@ ArgoCD는 쿠버네티스에 설치되는 별도 컨트롤러다. 설치 자체�
 
 ## 첫 Application 정의
 
-2편에서 만든 Helm 차트가 `infra-repo`라는 Git 저장소의 `charts/api/` 경로에 있다고 하자. `values-prod.yaml`도 같은 레포에 있다. ArgoCD에 이걸 알려주는 YAML은 이렇다.
+2편에서 만든 Helm 차트가 `infra-repo`라는 Git 저장소의 `charts/api/` 경로에 있다고 하자. `values-prod.yaml`도 같은 차트 디렉터리에 있다. ArgoCD에 이걸 알려주는 YAML은 이렇다.
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -58,6 +58,8 @@ spec:
       selfHeal: true
 ```
 
+예제는 대상 prod 네임스페이스가 이미 있다고 가정한다. 자동 생성하려면 `syncOptions`에 `CreateNamespace=true`를 설정한다. Argo CD는 Helm을 템플릿 렌더링에 사용하며 Helm 릴리스 이력을 관리하지 않는다.
+
 `repoURL`, `targetRevision`, `path`는 "Git 어디의 무엇을"을 가리킨다. `helm.valueFiles`는 2편에서 배운 values 파일 체인과 동일한 의미다. `destination`은 "어느 클러스터의 어느 네임스페이스"에. `syncPolicy`가 배포 규칙이다.
 
 이 Application 리소스 자체도 YAML이므로 Git에 올려두는 게 자연스럽다. 그래야 Application 정의가 바뀐 이력도 추적된다.
@@ -69,7 +71,7 @@ spec:
 - manual: `OutOfSync`가 떠도 사람이 UI나 CLI에서 sync 버튼을 눌러야 반영된다. 안전하지만 느리다
 - automated: 변경을 감지하면 자동으로 sync. 여기에 `selfHeal`과 `prune` 두 플래그가 붙는다
 
-`selfHeal: true`면 누군가 kubectl로 클러스터를 직접 수정해도 ArgoCD가 Git 상태로 되돌린다. 수동 개입으로 인한 drift를 막는다. 단점은 급하게 수동으로 고치는 게 일시적으로도 먹히지 않는다는 것. 장애 대응 중엔 성가실 수 있다.
+`selfHeal: true`면 누군가 kubectl로 클러스터를 직접 수정해도 ArgoCD가 Git 상태로 되돌린다. 수동 개입으로 인한 drift를 막는다. 수동 변경은 적용될 수 있지만 다음 self-heal에서 되돌아간다. 장애 대응 중엔 성가실 수 있다.
 
 `prune: true`면 Git에서 삭제된 오브젝트를 클러스터에서도 삭제한다. 기본값은 false. 실수로 켜면 위험하지만, GitOps의 전제를 지키려면 대부분 true로 둬야 한다.
 
@@ -100,9 +102,9 @@ Application이 늘어나면 App of Apps 패턴을 쓴다. "Application들을 배
 
 ## 문제가 생겼을 때
 
-`OutOfSync`는 "Git과 클러스터가 다르다"는 뜻이다. 원인은 두 가지 중 하나다. Git에서 최근 변경이 들어왔는데 아직 sync 전이거나, 클러스터에서 누군가 수동으로 오브젝트를 고쳤거나. ArgoCD UI의 diff 뷰로 어느 필드가 다른지 바로 확인된다. `argocd app diff api-prod` CLI로도 같은 정보를 볼 수 있다.
+`OutOfSync`는 "Git과 클러스터가 다르다"는 뜻이다. 가능한 원인에는 Git 변경, 수동 수정, 다른 컨트롤러의 갱신, 비결정적 템플릿 렌더링 등이 있다. 예를 들면 Git에서 최근 변경이 들어왔는데 아직 sync 전이거나, 클러스터에서 누군가 수동으로 오브젝트를 고쳤거나. ArgoCD UI의 diff 뷰로 어느 필드가 다른지 바로 확인된다. `argocd app diff api-prod` CLI로도 같은 정보를 볼 수 있다.
 
-롤백은 두 층위다. ArgoCD 수준에서 이전 sync 시점으로 되돌리는 `argocd app rollback api-prod <revision>`이 하나. 이건 Helm revision과 비슷한 개념이고, Git은 그대로 둔 채 동작한다. 다른 하나는 Git 레벨의 rollback이다. 문제를 만든 커밋을 `git revert`로 되돌려 머지하면, ArgoCD가 이 변경을 감지해 sync한다. 중장기적으로는 후자가 원칙이다. Git이 유일한 진실이라는 약속을 깨지 않는다.
+롤백은 두 층위다. ArgoCD 수준에서 이전 sync 시점으로 되돌리는 `argocd app rollback api-prod <revision>`이 하나. 인자는 Git SHA나 Helm revision이 아니라 Argo CD 배포 이력 ID다. automated sync가 활성화된 Application에는 rollback을 실행할 수 없으므로 먼저 자동 동기화를 꺼야 한다. Git은 변경되지 않는다. 다른 하나는 Git 레벨의 rollback이다. 문제를 만든 커밋을 `git revert`로 되돌려 머지하면, ArgoCD가 이 변경을 감지해 sync한다. 중장기적으로는 후자가 원칙이다. Git이 유일한 진실이라는 약속을 깨지 않는다.
 
 장애 대응 중에는 automated sync가 오히려 방해가 될 때가 있다. Git과 별개로 급하게 패치를 넣어야 하는 상황이라면 일시적으로 `syncPolicy.automated`를 비활성화하고 수동 조작으로 전환할 수 있다. 대응이 끝나면 반영 내용을 Git에 커밋하고 automated를 다시 켜서 원래 흐름으로 복귀한다. 이 때도 클러스터에만 남고 Git에 없는 변경은 남기지 않는 게 규율이다.
 

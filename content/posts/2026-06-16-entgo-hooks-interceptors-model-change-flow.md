@@ -81,6 +81,8 @@ func validateOrderStatusTransition() ent.Hook {
 }
 ```
 
+조회 후 저장 사이에 다른 요청이 상태를 바꿀 수 있으므로 이 코드만으로 동시성 불변식을 보장할 수 없다. 저장 쿼리에 이전 상태 또는 version 조건을 넣거나 같은 트랜잭션에서 행을 잠가야 한다. 이 Hook은 UpdateOne만 처리하므로 bulk Update와 직접 SQL에는 별도 제약이 필요하다.
+
 이 코드는 서비스 레이어에서 직접 검증할 수도 있다. 하지만 같은 mutation이 여러 유스케이스에서 발생한다면 Hook이 더 낫다. 규칙이 모델에 붙어 있기 때문이다. 주문 상태 전이는 특정 API의 규칙이 아니라 주문 모델의 규칙이다.
 
 반대로 특정 화면이나 특정 유스케이스에서만 필요한 검증이라면 Hook에 넣지 않는 편이 낫다. Hook은 생각보다 넓게 적용된다. 모델의 불변식에 가까운 규칙만 넣는 것이 안전하다.
@@ -117,6 +119,8 @@ client.Use(func(next ent.Mutator) ent.Mutator {
     })
 })
 ```
+
+`next.Mutate`가 성공해도 외부 트랜잭션은 나중에 rollback될 수 있다. 이 로그는 mutation 실행 성공이며 커밋 완료 기록과 구분한다.
 
 이 기준을 지키면 코드 위치를 고르기 쉽다.
 
@@ -217,6 +221,8 @@ Soft delete는 Hooks와 Interceptors의 차이를 이해하기 좋은 예다.
 func softDeleteHook() ent.Hook {
     type softDeleteMutation interface {
         SetOp(ent.Op)
+        Client() *gen.Client
+        WhereP(...func(*sql.Selector))
         SetDeletedAt(time.Time)
     }
 
@@ -228,15 +234,18 @@ func softDeleteHook() ent.Hook {
                     return nil, fmt.Errorf("unexpected mutation type %T", m)
                 }
 
+                sm.WhereP(sql.FieldIsNull("deleted_at"))
                 sm.SetOp(ent.OpUpdate)
                 sm.SetDeletedAt(time.Now())
-                return next.Mutate(ctx, m)
+                return sm.Client().Mutate(ctx, m)
             })
         },
         ent.OpDeleteOne|ent.OpDelete,
     )
 }
 ```
+
+`gen`은 생성된 `myapp/ent`, `sql`은 `entgo.io/ent/dialect/sql`이다. 삭제 builder의 `next.Mutate`를 그대로 호출하면 SQL 실행 경로가 바뀌지 않으므로, 변경한 mutation을 `Client().Mutate`로 다시 전달해 Update 경로를 선택한다.
 
 하지만 이것만으로는 부족하다. 삭제된 데이터를 기본 조회에서 빼야 한다. 이 부분은 읽기 흐름이다. Hook이 아니라 Interceptor 또는 Traverser가 맡아야 한다.
 
@@ -279,6 +288,8 @@ client.Intercept(
     }),
 )
 ```
+
+생성된 `intercept` 패키지를 사용하려면 코드 생성에 `intercept` feature를 켜야 한다. 스키마 Interceptor 등록에도 생성된 runtime import가 필요하다.
 
 Traverser는 graph traversal의 각 단계에 적용된다. 예를 들어 `User -> Group -> Post`로 이어지는 traversal에서 중간 단계마다 기본 필터를 넣어야 한다면 Traverser가 더 자연스럽다. entgo 문서도 기본 필터는 Traverse 함수가, 로깅이나 캐싱은 Intercept 함수가 더 잘 맞는다고 설명한다.
 

@@ -15,7 +15,7 @@ entgo를 처음 보면 ORM처럼 보인다. 데이터베이스 테이블에 대�
 
 ## entgo를 ORM으로만 보면 놓치는 것
 
-일반적인 ORM 사용 방식은 보통 데이터베이스 테이블이 먼저 있고, 애플리케이션은 그 위에 모델을 얹는 쪽에 가깝다. 관계는 preload나 join 전략으로 뒤에서 다루는 경우가 많다.
+ORM에는 기존 DB에서 모델을 만드는 방식과 코드의 모델에서 스키마를 만드는 방식이 모두 있다. Ent는 Go 스키마와 코드 생성을 중심으로 사용하는 ORM이다.
 
 entgo는 중심이 다르다. `ent/schema` 아래에 엔티티를 정의하고, 필드와 관계를 먼저 적는다. 그 다음 `go generate ./ent`를 실행하면 client, entity type, create/query/update builder, predicate, migration 코드가 같이 생성된다. 이후 애플리케이션 코드는 이 생성 결과를 기준으로 움직인다.
 

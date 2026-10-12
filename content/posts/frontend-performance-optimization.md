@@ -12,11 +12,11 @@ published: true
 
 자주 보이는 6가지를 Before/After로 정리해봤다.
 
-이 글의 예제는 전부 React 기준이다. Svelte나 SolidJS를 쓴다면 아래 최적화 대부분이 컴파일 타임에 자동으로 처리되거나 아예 불필요하다. 리렌더링 제어, memo/useMemo/useCallback은 React 특유의 문제이지, 프론트엔드 성능 최적화의 보편적 과제가 아니다.
+컴포넌트 예제는 React 기준이다. 이미지·폰트 로딩, 번들, 레이아웃과 이벤트 처리 비용은 다른 프레임워크에서도 확인해야 한다.
 
 ## 불필요한 리렌더링
 
-React에서 상태가 바뀌면 해당 컴포넌트 + **모든 자식**이 재렌더링된다. 자식이 그 상태와 전혀 관련 없어도. 이게 기본 동작이라 좀 당황스럽다.
+React는 기본적으로 상태가 바뀐 컴포넌트와 그 하위 트리를 렌더링한다. 메모이제이션이나 동일한 JSX 재사용 등으로 일부 렌더링을 건너뛸 수 있으며, 렌더링이 곧 DOM 변경을 뜻하지는 않는다.
 
 ### 상태를 너무 높은 곳에 두는 실수
 
@@ -100,7 +100,7 @@ function Parent() {
 ### key에 index 쓰지 않기
 
 ```jsx
-// Before: 리스트 변경 시 모든 항목이 재마운트
+// Before: 삽입·삭제·재정렬 시 위치 기준으로 기존 상태가 다른 항목에 연결될 수 있음
 {items.map((item, index) => (
   <ItemCard key={index} item={item} />
 ))}
@@ -119,7 +119,7 @@ function Parent() {
 
 ### 이미지 포맷
 
-JPEG 기준으로 WebP는 25~35%, AVIF는 약 50%까지 용량이 줄어든다. 화질 차이는 거의 모른다.
+포맷별 크기는 이미지 내용, 품질과 인코더 설정에 따라 달라진다. 같은 해상도에서 화질과 파일 크기를 비교한다.
 
 ```html
 <!-- Before -->
@@ -138,21 +138,21 @@ JPEG 기준으로 WebP는 25~35%, AVIF는 약 50%까지 용량이 줄어든다. 
 ### lazy loading과 preload
 
 ```html
-<!-- 첫 화면 히어로 이미지: preload로 빠르게 -->
-<link rel="preload" as="image" href="hero.webp" type="image/webp">
+<!-- 첫 화면 이미지: 실제 선택되는 리소스의 우선순위를 높인다 -->
+<img src="hero.webp" fetchpriority="high" alt="히어로 이미지" width="1200" height="600">
 
 <!-- 뷰포트 밖 이미지: lazy loading -->
 <img src="below-fold.webp" loading="lazy" alt="..." width="800" height="400">
 ```
 
-주의할 점은, 첫 화면에 보이는 이미지에 `loading="lazy"`를 걸면 오히려 느려진다. 화면에 들어올 때까지 로딩을 미루니까. 첫 화면 이미지는 기본값 그대로 두고, 가능하면 `preload`까지 걸어주는 게 좋다.
+주의할 점은, 첫 화면에 보이는 이미지에 `loading="lazy"`를 걸면 오히려 느려진다. 화면에 들어올 때까지 로딩을 미루니까. LCP 후보 이미지는 지연 로딩을 피한다. 위 `<picture>`와 함께 preload를 사용할 때에는 실제 선택되는 포맷·크기와 일치시켜 중복 다운로드를 피해야 한다.
 
 ### 폰트: FOIT 방지
 
 커스텀 폰트를 쓰면 폰트가 로드되기 전까지 텍스트가 아예 안 보이는 현상이 발생할 수 있다.
 
 ```css
-/* Before: font-display 없으면 기본적으로 텍스트가 숨겨진다 */
+/* Before: 기본값 auto의 표시 정책은 브라우저에 맡긴다 */
 @font-face {
   font-family: 'MyFont';
   src: url('myfont.woff2') format('woff2');
@@ -207,7 +207,7 @@ function App() {
 }
 ```
 
-사용자가 `/dashboard`에 접속하면 Dashboard 코드만 받는다. 나머지는 해당 페이지 갈 때 받으면 되니까. 이것만으로도 초기 번들이 40~60% 줄어드는 경우가 흔하다.
+사용자가 `/dashboard`에 접속하면 Dashboard 코드만 받는다. 나머지는 해당 페이지 갈 때 받으면 되니까. 공유 청크와 프리페치 설정도 영향을 주므로 실제 네트워크 요청과 전송량을 확인해야 한다.
 
 ### index.ts 일괄 export 주의
 
@@ -219,14 +219,14 @@ export { DataTable } from './DataTable'  // 무거운 차트 라이브러리 포
 ```
 
 ```typescript
-// Before: Button만 필요한데 DataTable까지 번들에 포함
+// 확인 대상: tree shaking과 모듈의 부수 효과에 따라 불필요한 코드가 포함될 수 있음
 import { Button } from './components'
 
 // After: 직접 경로로 import
 import { Button } from './components/Button'
 ```
 
-index.ts에서 모든 모듈을 한꺼번에 re-export하는 패턴은 편리하지만, 번들러가 안 쓰는 코드를 제거하는 걸 방해할 수 있다. 특히 import 시 부수 작용이 있는 모듈이 섞여 있으면, 사용하지 않는 코드까지 번들에 포함된다. `package.json`에 `"sideEffects": false`를 명시하면 개선되지만, 확실한 건 직접 경로로 import하는 거다.
+index.ts에서 모든 모듈을 한꺼번에 re-export하는 패턴은 편리하지만, 번들러가 안 쓰는 코드를 제거하는 걸 방해할 수 있다. 특히 import 시 부수 작용이 있는 모듈이 섞여 있으면, 사용하지 않는 코드까지 번들에 포함된다. 부수 효과가 없는 모듈은 tree shaking으로 제거될 수 있다. `"sideEffects": false`는 실제 부수 효과가 없을 때만 지정한다. CSS나 초기화 코드를 잘못 제거할 수 있으므로 결과 번들을 확인한다.
 
 ### 번들 분석
 
@@ -243,7 +243,7 @@ npx webpack-bundle-analyzer stats.json
 npm install @next/bundle-analyzer
 ```
 
-의외로 `moment.js`(288KB, minified)나 `lodash`(72KB, minified) 전체 import가 큰 비중을 차지하는 경우가 많다. `date-fns`나 `lodash-es`로 바꾸면 수십 KB가 빠진다.
+라이브러리 전체 import, 로케일 데이터, 중복 버전을 확인한다. 교체나 부분 import의 효과는 실제 production build로 비교한다.
 
 ## 레이아웃 쉬프트
 
@@ -268,7 +268,7 @@ img {
 }
 ```
 
-이미지 크기만 명시해도 레이아웃 쉬프트 점수가 0.3에서 0.05로 떨어지기도 한다.
+이미지 공간을 미리 확보하면 해당 이미지로 인한 이동을 줄일 수 있다. 전체 CLS는 폰트·광고·동적 콘텐츠의 영향도 받는다.
 
 ### Skeleton UI
 
@@ -326,7 +326,7 @@ Skeleton이랑 실제 콘텐츠 높이가 다르면 어차피 밀리니까, 크�
 ```typescript
 // Before: 글자 하나 칠 때마다 API 호출
 input.addEventListener('input', (e) => {
-  fetchSearchResults(e.target.value)
+  fetchSearchResults((e.target as HTMLInputElement).value)
 })
 
 // After: 입력이 멈춘 후 300ms 뒤에 한 번만 호출
@@ -351,7 +351,7 @@ window.addEventListener('scroll', () => {
   updateParallaxPositions()
 })
 
-// After: 최대 60fps로 제한
+// After: 호출 간격을 최소 16ms로 제한. 프레임 속도를 보장하지 않음
 function throttle<T extends (...args: any[]) => void>(fn: T, limit: number) {
   let lastRun = 0
   return (...args: any[]) => {
@@ -366,20 +366,22 @@ function throttle<T extends (...args: any[]) => void>(fn: T, limit: number) {
 window.addEventListener('scroll', throttle(updateParallaxPositions, 16))
 ```
 
+이 throttle 예제는 마지막 호출을 예약하지 않는다. 마지막 위치까지 반영해야 한다면 trailing 호출을 추가한다. 검색 응답은 도착 순서가 바뀔 수 있으므로 취소나 요청 번호로 오래된 응답을 제외해야 한다.
+
 정리하면 debounce는 "연타 끝나면 실행", throttle은 "일정 주기로 실행". 이걸 반대로 쓰면, 검색에 throttle 쓰면 타이핑 중에 불필요한 호출이 가고, 스크롤에 debounce 쓰면 끝나고 나서야 한 번 업데이트돼서 뚝뚝 끊긴다.
 ### passive listener
 
 ```typescript
 // Before: 브라우저가 preventDefault() 호출 여부를 매번 확인하며 대기
-window.addEventListener('scroll', handler)
-window.addEventListener('touchstart', handler)
+window.addEventListener('wheel', handler, { passive: false })
+window.addEventListener('touchstart', handler, { passive: false })
 
 // After: "이 핸들러는 스크롤을 막지 않겠다"고 선언
-window.addEventListener('scroll', handler, { passive: true })
+window.addEventListener('wheel', handler, { passive: true })
 window.addEventListener('touchstart', handler, { passive: true })
 ```
 
-`passive: true`를 주면 브라우저가 스크롤을 바로 처리한다. 특히 모바일 터치에서 체감이 확실하다. Chrome DevTools에서 "Non-passive event listener" 경고 뜨면 바로 고치면 된다.
+`passive: true`는 핸들러가 기본 동작을 취소하지 않는다는 선언이다. `wheel`이나 터치 이벤트에서 필요 여부를 확인한다. `scroll` 자체는 취소할 수 없으므로 같은 설명을 적용하지 않는다. 기본 동작을 취소해야 하는 핸들러에는 지정하지 않는다.
 
 ### requestAnimationFrame
 
@@ -404,14 +406,14 @@ window.addEventListener('scroll', () => {
 })
 ```
 
-`requestAnimationFrame`은 브라우저가 다음 화면을 그리기 직전에 실행된다. `setTimeout(fn, 16)`이랑 비슷해 보이지만, `setTimeout`은 렌더링 타이밍이랑 안 맞아서 프레임이 빠질 수 있다. 애니메이션이나 스크롤 기반 UI에는 `requestAnimationFrame`을 쓰자.
+`requestAnimationFrame`은 브라우저가 다음 화면을 그리기 직전에 실행된다. `setTimeout(fn, 16)`이랑 비슷해 보이지만, `setTimeout`은 렌더링 타이밍이랑 안 맞아서 프레임이 빠질 수 있다. 화면 갱신 시점을 맞추는 데 사용한다. 스크롤 이벤트와 호출 빈도가 같을 수 있으므로 이것만으로 시간 기반 throttle을 대체하지는 않는다.
 
 ## CPU vs GPU 렌더링
 
-브라우저가 CSS 변경을 화면에 반영할 때 세 단계를 거친다.
+브라우저의 렌더링 과정을 단순화하면 다음과 같다. 실제 실행 스레드와 GPU 사용 여부는 브라우저 구현과 조건에 따라 달라진다.
 
 ```
-Layout (CPU) → Paint (CPU) → Composite (GPU)
+Style → Layout → Paint / Raster → Composite
 ```
 
 어떤 속성을 바꾸느냐에 따라 세 단계를 다 거칠 수도 있고, 마지막 합성만 거칠 수도 있다.
@@ -420,7 +422,7 @@ Layout (CPU) → Paint (CPU) → Composite (GPU)
 |---|---|---|
 | Layout | 높음 | width, height, top, left, margin, padding |
 | Paint | 중간 | color, background, border, box-shadow |
-| 합성(GPU) | 낮음 | transform, opacity |
+| 합성 | 조건에 따라 Layout/Paint 생략 가능 | transform, opacity |
 
 ### CSS: transform vs top/left
 
@@ -438,7 +440,7 @@ Layout (CPU) → Paint (CPU) → Composite (GPU)
   left: 50%;
 }
 
-/* After: transform 애니메이션. Composite만 실행, GPU가 처리 */
+/* After: transform과 opacity 사용. 합성만으로 처리되는지는 프로파일로 확인 */
 .modal {
   position: absolute;
   top: 50%;
@@ -454,7 +456,7 @@ Layout (CPU) → Paint (CPU) → Composite (GPU)
 }
 ```
 
-`top`/`left`를 바꾸면 브라우저가 주변 요소 위치를 전부 다시 계산한다. `transform`은 해당 요소만 GPU에서 이동시키니까 다른 요소에 영향이 없다. 보이는 결과는 같은데 비용이 완전히 다르다.
+`top`/`left` 변경은 레이아웃 계산을 유발할 수 있다. `transform`은 문서 흐름의 배치를 바꾸지 않고 시각적으로 변환한다. 위 두 예제는 이동과 확대라는 서로 다른 연출이며, 동일한 결과의 성능 비교는 아니다.
 ### will-change 선택적 사용
 
 ```css
@@ -469,11 +471,11 @@ Layout (CPU) → Paint (CPU) → Composite (GPU)
 }
 ```
 
-`will-change`는 "이 요소가 곧 변할 거야"라고 브라우저한테 알려주는 힌트다. GPU가 미리 레이어를 만들어두는데, 모든 요소에 남발하면 GPU 메모리만 낭비된다. 실제로 움직이는 요소에만, 필요할 때만 쓰자.
+`will-change`는 "이 요소가 곧 변할 거야"라고 브라우저한테 알려주는 힌트다. 브라우저가 레이어 승격 등을 준비할 수 있지만 보장되지는 않는다. 모든 요소에 남발하면 GPU 메모리만 낭비된다. 실제로 움직이는 요소에만, 필요할 때만 쓰자.
 
 ### Canvas: CPU에서 GPU로
 
-Canvas2D는 CPU에서 매 프레임 직접 그린다. 도형 몇 개는 괜찮은데, 수천 개를 매 프레임 그리면 메인 스레드가 막혀버린다.
+Canvas2D도 구현과 조건에 따라 GPU 가속을 사용한다. 다만 메인 스레드에서 도형 계산과 그리기 명령을 많이 실행하면 UI 처리가 지연될 수 있다.
 
 ```typescript
 // Before: Canvas2D로 매 프레임 파티클 렌더링. CPU 부하 급증
@@ -491,11 +493,11 @@ function drawFrame() {
 }
 ```
 
-GPU로 옮기는 방법은 두 가지다.
+렌더링 방식 변경과 실행 스레드 분리는 별개의 선택이다.
 
-첫째, **WebGL(또는 Three.js, PixiJS 같은 래퍼)**로 렌더링 자체를 GPU에서 처리한다. 수만 개의 파티클도 60fps로 돌릴 수 있다.
+첫째, **WebGL(또는 Three.js, PixiJS 같은 래퍼)**로 렌더링 자체를 GPU에서 처리한다. 성능은 도형 수, 그리기 호출, 셰이더와 기기에 따라 측정해야 한다.
 
-둘째, **OffscreenCanvas**로 렌더링 연산을 Web Worker에 넘긴다. 메인 스레드에서 UI 블로킹이 사라진다.
+둘째, **OffscreenCanvas**로 렌더링 연산을 Web Worker에 넘긴다. 해당 작업의 메인 스레드 점유를 줄인다. GPU 가속을 자동으로 보장하거나 모든 UI 지연을 없애는 방식은 아니다.
 
 ```typescript
 // main.ts: Canvas 제어권을 Worker로 전달

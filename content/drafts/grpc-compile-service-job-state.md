@@ -68,10 +68,10 @@ message CompileResult {
 ```sql
 UPDATE sample_project
 SET published_revision_id = $1, artifact_key = $2
-WHERE id = $3 AND desired_revision_id = $1;
+WHERE id = $3 AND desired_revision_id = $1 AND desired_job_id = $4;
 ```
 
-이 SQL은 최소한의 비교 조건이다. 실제 반영 트랜잭션에서는 job이 성공했는지, 결과 revision이 일치하는지, 업로드한 artifact를 읽을 수 있는지도 확인한다. 영향받은 행이 없으면 오래된 작업의 결과로 보관하고 현재 공개 포인터를 바꾸지 않는다.
+같은 revision의 옵션·컴파일러가 달라질 수 있으므로 채택하려는 job ID도 비교한다. 이 SQL은 최소한의 비교 조건이다. 실제 반영 트랜잭션에서는 job이 성공했는지, 결과 revision이 일치하는지, 업로드한 artifact를 읽을 수 있는지도 확인한다. 영향받은 행이 없으면 오래된 작업의 결과로 보관하고 현재 공개 포인터를 바꾸지 않는다.
 
 새 revision 컴파일이 실패했을 때 기존 성공 결과를 계속 공개할지, 비공개로 바꿀지도 제품 계약이다. `latest_revision`과 `published_revision`을 같은 필드로 표현하면 이 정책을 다루기 어렵다.
 

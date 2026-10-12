@@ -115,7 +115,7 @@ projects, err := client.Project.
     All(ctx)
 ```
 
-`HasOrganizationWith`는 프로젝트를 결과로 유지하면서 organization 조건을 적용한다. 반대로 조직에서 프로젝트로 이동해야 한다면 `QueryOrganization()`이나 `QueryProjects()`를 쓸 수 있다.
+`HasOrganizationWith`는 프로젝트를 결과로 유지하면서 organization 조건을 적용한다. 조직에서 프로젝트로 이동할 때는 `QueryProjects()`, 프로젝트에서 조직으로 이동할 때는 `QueryOrganization()`을 쓴다.
 
 기준은 결과 타입이다.
 

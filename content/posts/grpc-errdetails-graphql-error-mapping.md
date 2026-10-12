@@ -64,6 +64,7 @@ resolver마다 문자열을 조립하기보다 공통 오류 변환기를 둔다
 
 ```json
 {
+  "data": { "receiveItems": null },
   "errors": [{
     "message": "처리 가능한 수량이 부족합니다.",
     "path": ["receiveItems"],
@@ -75,6 +76,8 @@ resolver마다 문자열을 조립하기보다 공통 오류 변환기를 둔다
   }]
 }
 ```
+
+예제는 `receiveItems`가 nullable인 경우다. non-null 오류가 루트까지 전파되면 `data` 전체가 null이 된다. 실행 전 검증 실패 응답에는 `data`를 넣지 않는다.
 
 GraphQL의 오류 응답에는 `message`, 필요에 따른 `path`, 확장용 `extensions` 등이 사용된다. [GraphQL 오류 형식](https://spec.graphql.org/September2025/#sec-Errors)을 유지하고, framework가 만든 필드 경로를 임의로 잃어버리지 않도록 한다.
 
