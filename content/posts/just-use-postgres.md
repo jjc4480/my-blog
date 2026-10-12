@@ -1,10 +1,10 @@
 ---
-title: 'RAG와 벡터 검색, 그리고 pgvector'
-date: 2026-04-18
-description: 'RAG가 뭔지부터 짚어보고, 필요한 벡터 검색을 어디서 돌리는지, 최근에 PostgreSQL + pgvector 쪽으로 모이는 흐름과 실제 SQL 예제까지 정리.'
-tags: [postgres, pgvector, ai, rag, database, architecture]
-slug: just-use-postgres
-category: engineering
+title: "RAG와 벡터 검색, 그리고 pgvector"
+date: "2026-04-18T00:00:00.000Z"
+description: "RAG가 뭔지부터 짚어보고, 필요한 벡터 검색을 어디서 돌리는지, 최근에 PostgreSQL + pgvector 쪽으로 모이는 흐름과 실제 SQL 예제까지 정리."
+tags: ["postgres", "pgvector", "ai", "rag", "database", "architecture"]
+slug: "just-use-postgres"
+category: "database"
 published: true
 ---
 

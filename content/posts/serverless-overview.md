@@ -1,10 +1,10 @@
 ---
-title: '서버리스: 개념부터 실무 활용까지'
-date: 2026-04-17
-description: 서버리스가 뭔지, 어디에 쓰는지, 트레이드오프는 뭔지 실무 예시와 함께 정리한다.
-tags: [serverless, lambda, fargate, aws, architecture]
-slug: serverless-overview
-category: engineering
+title: "서버리스: 개념부터 실무 활용까지"
+date: "2026-04-17T00:00:00.000Z"
+description: "서버리스가 뭔지, 어디에 쓰는지, 트레이드오프는 뭔지 실무 예시와 함께 정리한다."
+tags: ["serverless", "lambda", "fargate", "aws", "architecture"]
+slug: "serverless-overview"
+category: "infra"
 published: true
 ---
 

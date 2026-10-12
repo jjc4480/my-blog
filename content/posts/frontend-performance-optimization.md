@@ -1,10 +1,10 @@
 ---
-title: '프론트엔드 성능 최적화: 흔히 놓치는 6가지'
-date: 2026-04-15
-description: 리렌더링, 이미지, 번들, 레이아웃 쉬프트, 이벤트 핸들러, GPU 렌더링. 각각의 Before/After를 코드로 정리한다.
-tags: [frontend, performance, optimization, react, css]
-slug: frontend-performance-optimization
-category: engineering
+title: "프론트엔드 성능 최적화: 흔히 놓치는 6가지"
+date: "2026-04-15T00:00:00.000Z"
+description: "리렌더링, 이미지, 번들, 레이아웃 쉬프트, 이벤트 핸들러, GPU 렌더링. 각각의 Before/After를 코드로 정리한다."
+tags: ["frontend", "performance", "optimization", "react", "css"]
+slug: "frontend-performance-optimization"
+category: "frontend"
 published: true
 ---
 

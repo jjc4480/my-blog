@@ -2,7 +2,7 @@
 title: "Go의 핵심, 고루틴과 인터페이스"
 date: "2026-04-28"
 published: true
-category: "언어"
+category: "language"
 tags: ["Go", "goroutine", "interface", "concurrency"]
 description: "Go가 다른 언어와 다른 이유 두 가지. 고루틴은 동시성을 단순하게 만들고, 인터페이스는 결합을 느슨하게 만든다. 이 둘을 제대로 쓸 줄 알면 Go답게 코드를 쓸 수 있다."
 ---

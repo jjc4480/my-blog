@@ -1,9 +1,9 @@
 ---
-title: AI 시대를 살아가는 개발자의 덕목
-date: 2026-04-13
-description: AI가 코드를 대신 써주는 시대, 개발자에게 진짜 필요한 건 뭘까
-tags: [ai, developer, career, opinion]
-category: opinion
+title: "AI 시대를 살아가는 개발자의 덕목"
+date: "2026-04-13T00:00:00.000Z"
+description: "AI가 코드를 대신 써주는 시대, 개발자에게 진짜 필요한 건 뭘까"
+tags: ["ai", "developer", "career", "opinion"]
+category: "culture"
 published: true
 ---
 

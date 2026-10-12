@@ -1,61 +1,43 @@
 ---
 title: "Node.js 22에서 24로: 1분이면 되는 게 아닌 이유"
 date: "2026-04-23"
-description: "Node.js 20 EOL이 지났다. Node.js 24(Krypton)로 올라가기 전, OpenSSL 3.5가 조용히 당신의 서버를 멈출 수 있다. 어디서 터지는지 미리 알고 대비하는 법."
-tags: ["Node.js", "Backend", "DevOps", "Security", "OpenSSL"]
-category: "Engineering"
+description: "Node.js 20 EOL 이후 22와 24 중 무엇을 볼지, V8 13.6, npm 11, 제거 API, TLS 점검까지 업그레이드 전 확인할 부분을 정리한다."
+tags: ["Node.js", "Backend", "DevOps", "Security", "migration"]
+category: "backend"
 published: true
 ---
+
 Node.js 20이 2026년 4월 EOL을 맞았다. 지금 20을 쓰고 있다면 선택지가 없다. Node.js 22나 24로 가야 한다.
 
 Node.js 24(코드명 Krypton)는 2025년 10월에 Active LTS가 됐고 2028년 4월까지 지원된다. 새 프로젝트라면 24가 답이다. 기존 22에서 올라오는 팀도 결국 같은 목적지다.
 
 문제는 `nvm use 24`가 전부가 아니라는 점이다.
 
-## OpenSSL 3.5: 조용한 파괴자
+## 먼저 봐야 할 것은 런타임 변경이다
 
-Node.js 24에서 가장 위험한 변경은 V8도 아니고 npm 11도 아니다. OpenSSL 3.5다.
+Node.js 24 업그레이드에서 먼저 확인할 것은 런타임이 바뀌면서 같이 올라오는 주변 구성이다. V8은 13.6으로 올라가고, npm은 11 계열이 기본이 된다. 여기에 오래 deprecated였던 API 제거와 글로벌 객체 추가가 같이 들어온다.
 
-OpenSSL 3.5는 **기본 보안 레벨을 1에서 2로 올렸다**. 이게 뭘 의미하냐면:
-
-| 거부 대상 | 이유 |
-|---|---|
-| 2048비트 미만 RSA/DSA/DH 키 | 보안 레벨 2 미달 |
-| 224비트 미만 ECC 키 | 보안 레벨 2 미달 |
-| RC4 암호 스위트 | 암호학적으로 파기됨 |
-| MD5 서명 (일부 컨텍스트) | 충돌 취약점 |
-
-1024비트 RSA 키를 쓰는 인증서가 붙어 있으면, Node.js 24에서 TLS 연결이 에러를 뱉는다. 에러 메시지는 이렇다:
-
-```
-Error: write EPROTO ... routines:ssl_choose_client_version:unsupported protocol
-```
-
-혹은:
-
-```
-Error: SSL routines::ee key too small
-```
+그래서 업그레이드를 `node` 버전 숫자만 바꾸는 작업으로 보면 놓치는 부분이 생긴다. 애플리케이션 코드, 빌드 도구, 네이티브 애드온, TLS 연결 대상을 같이 확인해야 한다.
 
 ### 어디서 터지나
 
-직접 관리하는 인증서는 금방 잡는다. 문제는 눈에 잘 안 띄는 곳이다.
+직접 작성한 코드는 테스트에서 비교적 빨리 드러난다. 더 자주 놓치는 곳은 간접 의존성과 실행 환경이다.
 
-- **내부 PKI**: 오래된 사내 CA는 1024비트 RSA를 쓰는 경우가 흔하다
-- **IoT 연동**: 임베디드 장비는 CPU 절약을 위해 약한 키를 쓰는 게 관행이었다
-- **레거시 외부 API**: 몇 년 된 서드파티 서비스 중 인프라를 안 바꾼 곳이 있다
-- **개발용 자체 서명 인증서**: `openssl req -newkey rsa:1024`으로 만들어 놓고 잊어버린 것들
+-   **네이티브 애드온**: V8과 Node-API 경계에 민감한 패키지는 별도 확인이 필요하다
+-   **빌드 도구**: npm 11, ESM/CJS 처리, 패키지 매니저 lockfile 정책이 같이 영향을 줄 수 있다
+-   **레거시 코드**: 오래 deprecated였던 `util.is*`, `tls.createSecurePair()` 같은 API가 남아 있을 수 있다
+-   **TLS 연결 대상**: 내부 API, 오래된 사내 인증서, 개발용 자체 서명 인증서는 실제 Node.js 24 런타임에서 연결 테스트가 필요하다
 
 ### 사전 점검
 
 업그레이드 전에 먼저 확인한다:
 
 ```bash
-# 인증서 키 길이 확인
-openssl x509 -in your-cert.pem -noout -text | grep "Public-Key"
-# (1024 bit) 나오면 즉시 재발급 필요
+# 제거 API 후보 확인
+grep -r "util.is" src/ --include="*.js" --include="*.ts" 
+  | grep -v "util.inspect|util.isDeepEqual|util.isNativeError"
 
-# Node.js 24 환경에서 실제 연결 테스트
+# TLS 연결 대상 확인
 node -e "
 const https = require('https');
 https.get('https://your-internal-api.com', (res) => {
@@ -64,11 +46,11 @@ https.get('https://your-internal-api.com', (res) => {
 "
 ```
 
-연결되는 모든 엔드포인트에 돌려봐야 한다. 자체 서버뿐 아니라 호출하는 외부 API도 포함해서.
+연결되는 모든 엔드포인트에 돌려봐야 한다. 자체 서버뿐 아니라 호출하는 외부 API도 포함한다. 인증서 키 길이나 암호 스위트가 의심된다면 `openssl s_client`와 `openssl x509 -text`로 별도 확인한다.
 
-### 임시 우회 (프로덕션 금지)
+### TLS 임시 우회는 진단으로만 둔다
 
-인증서 재발급 전에 원인을 확인해야 할 때만 쓴다:
+레거시 TLS 문제를 확인하기 위해 보안 레벨이나 cipher 설정을 낮추는 코드를 볼 때가 있다. 이런 코드는 원인 분리용 진단에만 둬야 한다.
 
 ```javascript
 const https = require('https');
@@ -83,11 +65,7 @@ https.get('https://legacy-endpoint.com', { agent }, (res) => {
 });
 ```
 
-진단 도구다. 프로덕션에 들어가면 안 된다.
-
-### 포스트 퀀텀 암호화
-
-OpenSSL 3.5의 긍정적인 면도 있다. NIST 표준 포스트 퀀텀 알고리즘(ML-KEM, ML-DSA)이 탑재됐다. Node.js 24가 처음으로 이걸 쓸 수 있는 LTS다. 금융, 의료 같은 규제 산업에서 장기 보안 요건을 따져야 한다면 지금부터 준비할 수 있다.
+근본 해결은 인증서 재발급, 서버 TLS 설정 수정, 레거시 엔드포인트 교체다. 런타임 업그레이드를 핑계로 보안 설정을 낮춰 고정하면 이후 장애와 보안 리스크가 같이 남는다.
 
 ## V8 13.6: 라이브러리 덜어내기
 
@@ -162,8 +140,8 @@ util.isUndefined(val)       // val === undefined
 코드베이스 검색:
 
 ```bash
-grep -r "util\.is" src/ --include="*.js" --include="*.ts" \
-  | grep -v "util.inspect\|util.isDeepEqual\|util.isNativeError"
+grep -r "util.is" src/ --include="*.js" --include="*.ts" 
+  | grep -v "util.inspect|util.isDeepEqual|util.isNativeError"
 ```
 
 ### `tls.createSecurePair()`
@@ -195,21 +173,24 @@ fs.ftruncate(fd, len, callback);
 
 ## 마이그레이션 체크리스트
 
-순서가 있다. OpenSSL 먼저, API 제거 나중이다.
+순서가 있다. 런타임 호환성 먼저, API 제거와 의존성 점검을 그 다음에 본다.
 
-**1단계: TLS 감사**
-- [ ] 서버 인증서 키 길이 확인 (`openssl x509 -text | grep Public-Key`)
-- [ ] 연결하는 모든 외부/내부 API 엔드포인트 테스트
-- [ ] 2048비트 미만 RSA 인증서 재발급
-- [ ] IoT 장비, 레거시 클라이언트 인증서 점검
+**1단계: 런타임 호환성 확인**
+
+-   [ ]  Node.js 24로 테스트 전체 실행
+-   [ ]  네이티브 애드온 사용 패키지 확인
+-   [ ]  npm 11에서 install/build가 재현되는지 확인
+-   [ ]  연결하는 모든 외부/내부 API 엔드포인트 TLS 테스트
 
 **2단계: 제거된 API 확인**
-- [ ] `util.is*()` 사용처 grep 후 교체
-- [ ] `tls.createSecurePair()` 사용처 확인
-- [ ] `fs.truncate(fd, ...)` 사용처 `ftruncate`로 교체
-- [ ] `url.parse()` 런타임 deprecation 경고 확인 (아직 제거 전이지만 대비)
+
+-   [ ]  `util.is*()` 사용처 grep 후 교체
+-   [ ]  `tls.createSecurePair()` 사용처 확인
+-   [ ]  `fs.truncate(fd, ...)` 사용처 `ftruncate`로 교체
+-   [ ]  `url.parse()` 런타임 deprecation 경고 확인 (아직 제거 전이지만 대비)
 
 **3단계: CI 매트릭스 추가**
+
 ```yaml
 # .github/workflows/test.yml
 strategy:
@@ -218,12 +199,14 @@ strategy:
 ```
 
 **4단계: 의존성 점검**
+
 ```bash
 npm outdated
 # 네이티브 애드온 있으면 V8 13.6 호환성 별도 확인
 ```
 
 **5단계: `.nvmrc` 업데이트**
+
 ```bash
 echo "24" > .nvmrc
 ```
@@ -232,10 +215,10 @@ echo "24" > .nvmrc
 
 22를 거치지 않고 바로 24로 가도 된다. 단, 20→22→24 순으로 변경사항을 추적하는 게 디버깅할 때 편하다. Node.js 22에서 이미 deprecated 경고가 뜬 API들이 24에서 제거됐기 때문에, 22로 먼저 올려서 경고를 잡으면 24 이전이 깨끗해진다.
 
----
+* * *
 
 ## 참고 자료
 
-- [Node.js 24.0.0 Release Notes](https://nodejs.org/en/blog/release/v24.0.0) — 공식 릴리즈 노트, semver-major 변경사항 전체 목록
-- [Node.js 24 LTS: Upgrade from Node 22 in 2026 — PkgPulse](https://www.pkgpulse.com/blog/nodejs-24-lts-upgrade-from-node-22-2026) — 실전 업그레이드 가이드, OpenSSL 3.5 상세 분석
-- [What's New in Node.js 24 — NodeSource](https://nodesource.com/blog/Node.js-version-24/) — 기능 요약 및 기업 사용 관점 분석
+-   [Node.js 24.0.0 Release Notes](https://nodejs.org/en/blog/release/v24.0.0) — 공식 릴리즈 노트, semver-major 변경사항 전체 목록
+-   [What’s New in Node.js 24 — NodeSource](https://nodesource.com/blog/Node.js-version-24/) — 기능 요약 및 기업 사용 관점 분석
+-   [Node.js Release Working Group](https://github.com/nodejs/Release) — Node.js 버전별 LTS/EOL 일정

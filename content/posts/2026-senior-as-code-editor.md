@@ -1,9 +1,9 @@
 ---
-title: '2026년 시니어 개발자는 코드 에디터가 된다'
-date: 2026-04-21
-description: AI 에이전트와 1년 일해보고 느낀, 시니어 개발자 역할의 변화.
-tags: [ai, career, opinion, engineering]
-category: opinion
+title: "2026년 시니어 개발자는 코드 에디터가 된다"
+date: "2026-04-21T00:00:00.000Z"
+description: "AI 에이전트와 1년 일해보고 느낀, 시니어 개발자 역할의 변화."
+tags: ["ai", "career", "opinion", "engineering"]
+category: "culture"
 published: true
 ---
 

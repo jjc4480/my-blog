@@ -1,10 +1,10 @@
 ---
-title: '웹 인증과 인가: Basic Auth부터 Passkey까지'
-date: 2026-04-14
-description: 인증과 인가의 차이부터 세션, JWT, OAuth2, Passkey까지. 웹 보안의 핵심 개념을 코드와 함께 정리한다.
-tags: [authentication, authorization, jwt, oauth2, session, passkey, security]
-slug: web-authentication-authorization
-category: engineering
+title: "웹 인증과 인가: Basic Auth부터 Passkey까지"
+date: "2026-04-14T00:00:00.000Z"
+description: "인증과 인가의 차이부터 세션, JWT, OAuth2, Passkey까지. 웹 보안의 핵심 개념을 코드와 함께 정리한다."
+tags: ["authentication", "authorization", "jwt", "oauth2", "session", "passkey", "security"]
+slug: "web-authentication-authorization"
+category: "backend"
 published: true
 ---
 
