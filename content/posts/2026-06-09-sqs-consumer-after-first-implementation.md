@@ -8,6 +8,10 @@ description: "SQS consumer 구현 후 운영 전에 확인해야 할 polling, �
 slug: "sqs-consumer-after-first-implementation"
 ---
 
+## 구현한 범위
+
+결제 이벤트의 SQS 발행·소비에 필요한 권한을 구성하면서 개발·운영 환경의 ServiceAccount와 IAM 역할을 분리했다. 애플리케이션의 실패 처리와 별도로, 실행 주체가 대상 큐를 읽고 삭제할 권한이 있는지도 배포 설정에서 확인할 항목이다. 아래 consumer 코드는 공개 설명용 예제다.
+
 ## 첫 구현은 메시지 처리만 다룬다
 
 SQS consumer의 첫 구현은 보통 단순하다.
@@ -187,7 +191,7 @@ SQS consumer는 정상 메시지를 처리하는 순간보다 실패 메시지�
 처음 구현에서는 receive와 delete만 보여도 충분해 보인다. 하지만 운영 전에 최소한 다음 항목은 확인해야 한다.
 
 -   receive 실패에 backoff가 있는가
--   malformed 메시지는 계속 재시도하지 않는가
+-   malformed 메시지의 재시도 상한과 원문 격리 경로가 있는가
 -   일시 실패 메시지는 삭제하지 않는가
 -   반복 실패는 DLQ로 이동할 수 있는가
 -   context cancel 시 빠르게 종료되는가
