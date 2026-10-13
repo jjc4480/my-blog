@@ -1,10 +1,10 @@
 ---
 title: "Argo CD PreSync로 DB 마이그레이션 실행 순서 관리하기"
-date: "2026-10-12"
+date: "2026-10-13"
 description: "배포 전 마이그레이션 Job의 실행 순서, 재시도, 이미지 버전과 스키마 하위호환성을 정리한다."
 tags: ["argocd", "kubernetes", "postgresql", "gitops"]
 category: "infra"
-published: false
+published: true
 ---
 
 애플리케이션이 새 컬럼을 사용하는데 DB 변경이 끝나지 않았다면 배포 직후 요청이 실패할 수 있다. 반대로 DB에서 기존 컬럼부터 제거하면 아직 실행 중인 이전 버전이 실패한다. 실행 순서와 스키마 호환성을 함께 다뤄야 한다.

@@ -1,10 +1,10 @@
 ---
 title: "Teams와 Slack 봇에서 채널 처리와 도구 실행 분리하기"
-date: "2026-10-12"
+date: "2026-10-13"
 description: "채널 인증, 대화 상태, LLM 도구 실행을 분리하고 Python에서 Go로 옮길 때 유지할 계약을 정리한다."
 tags: ["llm", "slack", "teams", "go", "architecture"]
 category: "backend"
-published: false
+published: true
 ---
 
 Teams와 Slack은 사용자 식별, 스레드 처리, 재전송, 인증 방식이 다르다. 채널별 처리를 업무 코드에 넣으면 같은 도구를 실행하는 경로도 채널마다 달라진다.

@@ -1,10 +1,10 @@
 ---
 title: "주문 동기화 워커의 재시도와 누락 대사 분리하기"
-date: "2026-10-12"
+date: "2026-10-13"
 description: "작업 선점, 큐 오류 격리, 전송 재시도와 재등록을 서로 다른 실패 경계로 설계한다."
 tags: ["worker", "queue", "reconciliation", "idempotency"]
 category: "backend"
-published: false
+published: true
 ---
 
 주문 저장 후 동기화 큐 등록이 실패할 수 있다. 큐 오류에도 주문 API가 성공을 반환하도록 설계했다면, 누락된 동기화 작업을 다시 등록할 경로가 필요하다.
