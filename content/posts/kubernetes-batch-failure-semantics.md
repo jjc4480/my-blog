@@ -1,10 +1,10 @@
 ---
 title: "Kubernetes 배치의 성공과 실패를 판정하기"
-date: "2026-10-12"
+date: "2026-10-15"
 description: "HTTP 응답과 업무 결과를 구분하고 CronJob 실행 제한, 재시도, 실패 알림을 연결한다."
 tags: ["kubernetes", "cronjob", "batch", "observability"]
 category: "infra"
-published: false
+published: true
 ---
 
 HTTP 요청을 보내는 배치에서 프로세스가 정상 종료했다고 업무가 완료된 것은 아니다. 서버가 200을 반환하면서 본문에 실패를 담을 수도 있고, 응답을 받기 전에 연결이 끊어져 실행 결과를 알 수 없을 수도 있다.

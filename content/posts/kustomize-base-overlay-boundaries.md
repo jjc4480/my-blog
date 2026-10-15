@@ -1,10 +1,10 @@
 ---
 title: "Kustomize base와 overlay에 어떤 설정을 둘 것인가"
-date: "2026-10-12"
+date: "2026-10-15"
 description: "개발 전용 설정을 공통 base에서 분리하고 환경별 렌더링 결과를 비교하는 기준을 정리한다."
 tags: ["kubernetes", "kustomize", "gitops"]
 category: "infra"
-published: false
+published: true
 ---
 
 공통 base에 개발 전용 설정을 두면 운영 overlay가 값을 덮어쓰지 않았을 때 그대로 포함된다. 운영에서 override가 있는지만 확인하기보다, 공통 설정으로 둘 이유가 있는지를 먼저 확인해야 한다.

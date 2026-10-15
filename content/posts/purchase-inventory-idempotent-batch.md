@@ -1,10 +1,10 @@
 ---
 title: "구매와 재고 API의 일괄 처리를 멱등하게 만들기"
-date: "2026-10-12"
+date: "2026-10-15"
 description: "문서 관계와 잔량을 잠그고 요청키, 입력 서명, 결과 저장을 같은 트랜잭션으로 묶는다."
 tags: ["inventory", "idempotency", "postgresql", "transaction"]
 category: "backend"
-published: false
+published: true
 ---
 
 일괄 입고 API에서 일부 항목만 저장되면 재시도 시 이미 반영된 항목을 구분해야 한다. 전체 성공 또는 전체 실패를 계약으로 정한 경우에는 재고 변경, 문서 상태, 요청 결과를 같은 트랜잭션에서 저장한다.
