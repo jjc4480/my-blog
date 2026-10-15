@@ -2,6 +2,7 @@
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import TagChip from '$lib/components/common/TagChip.svelte';
+	import AdSlot from '$lib/components/common/AdSlot.svelte';
 	import SEO from '$lib/components/common/SEO.svelte';
 	import JsonLD from '$lib/components/common/JsonLD.svelte';
 	import TOC from '$lib/components/post/TOC.svelte';
@@ -270,6 +271,12 @@
 	<div class="prose prose-neutral dark:prose-invert max-w-none leading-[1.8]">
 		<Content />
 	</div>
+
+	{#if data.published && !data.secret}
+		{#key data.slug}
+			<AdSlot />
+		{/key}
+	{/if}
 
 	<ShareButtons title={data.title} url={`${siteConfig.url}/blog/${data.slug}`} />
 

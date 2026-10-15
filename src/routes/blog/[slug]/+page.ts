@@ -69,6 +69,7 @@ export const load: PageLoad = async ({ params }) => {
 		.slice(0, 3);
 
 	return {
+		published: metadata.published === true,
 		title: metadata.title as string,
 		date: metadata.date as string,
 		description: metadata.description as string,

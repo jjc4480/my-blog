@@ -1,40 +1,45 @@
 <script lang="ts">
-	interface Props {
-		slot?: 'in-article' | 'sidebar' | 'footer';
-		className?: string;
-	}
+	import { onMount } from 'svelte';
 
-	let { slot = 'in-article', className = '' }: Props = $props();
+	let ad: HTMLModElement;
+
+	onMount(() => {
+		let initialized = false;
+		const observer = new ResizeObserver(() => {
+			if (initialized || !ad.isConnected || ad.getBoundingClientRect().width === 0) return;
+			initialized = true;
+			observer.disconnect();
+
+			const adsWindow = window as Window & {
+				adsbygoogle?: { push: (request: Record<string, never>) => unknown };
+			};
+			try {
+				(adsWindow.adsbygoogle ??= [] as Record<string, never>[]).push({});
+			} catch (error) {
+				console.warn('Post-bottom ad initialization failed', error);
+			}
+		});
+		observer.observe(ad);
+		return () => observer.disconnect();
+	});
 </script>
 
-<!--
-  AdSlot 컴포넌트
-  실제 운영 시: Google Ads / Kakao AdFit 스크립트를 여기에 삽입
-  현재는 placeholder 레이아웃만 유지 (빌드 시 렌더링되지 않음)
--->
-{#if false}
-	<div class="ad-slot ad-slot--{slot} {className}" aria-label="광고" role="complementary">
-		<!-- AD_PLACEHOLDER -->
-	</div>
-{/if}
+<aside class="post-bottom-ad" aria-label="광고">
+	<ins
+		bind:this={ad}
+		class="adsbygoogle"
+		style="display:block"
+		data-ad-client="ca-pub-1379351248109137"
+		data-ad-slot="8802135586"
+		data-ad-format="auto"
+		data-full-width-responsive="true"
+	></ins>
+</aside>
 
 <style>
-	.ad-slot {
+	.post-bottom-ad {
+		margin-block: 2.5rem;
 		width: 100%;
-		overflow: hidden;
-	}
-
-	.ad-slot--in-article {
-		margin: 2rem 0;
-		min-height: 90px;
-	}
-
-	.ad-slot--sidebar {
-		min-height: 250px;
-	}
-
-	.ad-slot--footer {
-		margin-top: 2rem;
-		min-height: 90px;
+		min-width: 0;
 	}
 </style>
