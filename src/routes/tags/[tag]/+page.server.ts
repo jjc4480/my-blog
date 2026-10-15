@@ -1,8 +1,11 @@
+import { getCategories } from '$lib/content/posts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, parent }) => {
+export const load: PageServerLoad = async ({ params, parent, url }) => {
 	const { allPosts } = await parent();
-	const filtered = allPosts.filter((p) => p.tags.includes(params.tag));
+	const requestedCategory = url.searchParams.get('category') ?? '';
+	const activeCategory = getCategories(allPosts).includes(requestedCategory) ? requestedCategory : '';
+	const filtered = allPosts.filter((p) => p.tags.includes(params.tag) && (!activeCategory || p.category === activeCategory));
 
 	const freq = new Map<string, number>();
 	for (const post of filtered) {
@@ -18,6 +21,7 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 
 	return {
 		tag: params.tag,
+		activeCategory,
 		posts: filtered,
 		relatedTags
 	};
