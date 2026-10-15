@@ -47,11 +47,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		'Content-Security-Policy',
 		[
 			"default-src 'self'",
-			"script-src 'self' 'unsafe-inline'",
-			"style-src 'self' 'unsafe-inline'",
+			"script-src 'self' 'unsafe-inline' https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://static.cloudflareinsights.com",
+			"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
 			"img-src 'self' data: https:",
 			"font-src 'self' https://cdn.jsdelivr.net",
-			"connect-src 'self' https://api.github.com",
+			"connect-src 'self' https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.google.com https://cloudflareinsights.com",
+			"frame-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com https://fundingchoicesmessages.google.com",
 			"frame-ancestors 'none'",
 			"base-uri 'self'",
 			"form-action 'self'"
