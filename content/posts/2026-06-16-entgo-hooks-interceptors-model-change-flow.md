@@ -2,7 +2,7 @@
 title: "entgo 6편. Hooks와 Interceptors로 모델 변경 흐름 제어하기"
 description: "entgo에서 생성, 수정, 삭제 주변에 흩어지기 쉬운 도메인 규칙을 Hooks와 Interceptors로 정리하는 기준을 살펴본다."
 date: "2026-06-16"
-tags: ["entgo", "Go", "Hooks", "Backend", "Domain Modeling"]
+tags: ["entgo","go","hooks","backend","domain modeling"]
 category: "backend"
 series: "entgo로 데이터 모델링하기"
 seriesOrder: 6

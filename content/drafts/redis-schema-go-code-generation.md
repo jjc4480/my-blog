@@ -2,7 +2,7 @@
 title: "스키마에서 Redis 연동 코드를 생성할 때 나눌 계층"
 date: "2026-10-12"
 description: "필드 DSL, AST 기반 발견, 의미 검증과 Go 템플릿을 분리해 재생성 가능한 코드를 만든다."
-tags: ["redis", "go", "codegen", "ast"]
+tags: ["redis","go","code-generation","ast"]
 category: "backend"
 published: false
 ---

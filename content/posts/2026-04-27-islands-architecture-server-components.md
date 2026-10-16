@@ -3,7 +3,7 @@ title: "CSR도 SSR도 아닌 Islands — 2026년 렌더링 전략 완전 정리"
 date: "2026-04-27"
 published: true
 category: "frontend"
-tags: ["Frontend", "Islands Architecture", "React Server Components", "Astro", "SvelteKit", "rendering"]
+tags: ["frontend","islands architecture","react server components","astro","sveltekit","rendering"]
 description: "Astro Islands, React Server Components, SvelteKit hybrid rendering 비교. 언제 어떤 전략을 선택하는지 정리한다."
 ---
 

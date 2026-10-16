@@ -3,7 +3,7 @@ title: "Go 리더보드 캐시 — Redis + singleflight 설계"
 date: "2026-04-30"
 published: true
 category: "backend"
-tags: ["Go", "redis", "cache", "singleflight", "performance"]
+tags: ["go","redis","cache","singleflight","performance"]
 description: "매 요청마다 전체 정렬을 반복하던 리더보드를 Redis 캐시로 바꾼 과정. ID 캐시 + hydration + singleflight + 카테고리 단위 무효화까지 단계별로 정리한다."
 ---
 

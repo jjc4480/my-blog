@@ -1,7 +1,13 @@
+import { redirect } from '@sveltejs/kit';
+import { canonicalTag } from '$lib/content/tag-aliases';
 import { getCategories } from '$lib/content/posts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, parent, url }) => {
+	const tag = canonicalTag(params.tag);
+	if (tag !== params.tag) {
+		redirect(308, `/tags/${encodeURIComponent(tag)}${url.search}`);
+	}
 	const { allPosts } = await parent();
 	const requestedCategory = url.searchParams.get('category') ?? '';
 	const activeCategory = getCategories(allPosts).includes(requestedCategory) ? requestedCategory : '';

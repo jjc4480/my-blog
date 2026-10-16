@@ -3,7 +3,7 @@ title: "AI 시대에도 변하지 않는 CS 기초"
 date: "2026-04-28"
 published: true
 category: "culture"
-tags: ["AI", "developer", "CS", "fundamentals", "career"]
+tags: ["ai","developer","cs","career"]
 description: "AI 도구가 코드를 생성하더라도, 출력을 검증하고 설계를 결정하려면 CS 기초 지식이 필요하다."
 ---
 

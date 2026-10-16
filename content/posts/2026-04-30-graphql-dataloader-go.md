@@ -3,7 +3,7 @@ title: "Go GraphQL DataLoader 직접 구현하기"
 date: "2026-04-30"
 published: true
 category: "backend"
-tags: ["Go", "graphql", "dataloader", "performance", "concurrency"]
+tags: ["go","graphql","dataloader","performance","concurrency"]
 description: "GraphQL N+1 문제를 해결하는 DataLoader 패턴을 표준 라이브러리만으로 구현한다. batch, dedup, cache, request-scope까지 동작 원리를 코드로 정리한다."
 ---
 

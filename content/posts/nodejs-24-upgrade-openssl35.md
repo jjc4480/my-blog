@@ -2,7 +2,7 @@
 title: "Node.js 22에서 24로: 1분이면 되는 게 아닌 이유"
 date: "2026-04-23"
 description: "Node.js 20 EOL 이후 22와 24 중 무엇을 볼지, V8 13.6, npm 11, 제거 API, TLS 점검까지 업그레이드 전 확인할 부분을 정리한다."
-tags: ["Node.js", "Backend", "DevOps", "Security", "migration"]
+tags: ["node.js","backend","devops","security","migration"]
 category: "backend"
 published: true
 ---

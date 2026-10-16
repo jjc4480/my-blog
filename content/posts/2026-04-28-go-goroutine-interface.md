@@ -3,7 +3,7 @@ title: "Go의 핵심, 고루틴과 인터페이스"
 date: "2026-04-28"
 published: true
 category: "language"
-tags: ["Go", "goroutine", "interface", "concurrency"]
+tags: ["go","goroutine","interface","concurrency"]
 description: "Go가 다른 언어와 다른 이유 두 가지. 고루틴은 동시성을 단순하게 만들고, 인터페이스는 결합을 느슨하게 만든다. 이 둘을 제대로 쓸 줄 알면 Go답게 코드를 쓸 수 있다."
 ---
 Go를 쓰다가 막히는 지점이 두 곳이다. 고루틴과 인터페이스. 문법은 단순한데 어떻게 쓰는 게 맞는지 감이 안 잡힌다. 특히 다른 언어를 먼저 배운 사람일수록 Go가 제시하는 방식이 낯설게 느껴진다. 스레드나 추상 클래스에 익숙한 방식으로 Go를 쓰면 코드가 복잡해지거나 버그가 생긴다. 이 글은 Go 방식으로 두 개념을 쓰는 감각을 잡는 데 집중한다.

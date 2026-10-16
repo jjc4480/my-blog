@@ -1,3 +1,4 @@
+import { canonicalTag } from '$lib/content/tag-aliases';
 import { getCategories, getTags } from '$lib/content/posts';
 import { siteConfig } from '$lib/config';
 import type { PageServerLoad } from './$types';
@@ -7,7 +8,7 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 	const rawPage = Number(url.searchParams.get('page') ?? '1');
 	const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
 	const category = url.searchParams.get('category') ?? '';
-	const tag = url.searchParams.get('tag') ?? '';
+	const tag = canonicalTag(url.searchParams.get('tag') ?? '');
 
 	let filtered = allPosts;
 	if (category) filtered = filtered.filter((p) => p.category === category);

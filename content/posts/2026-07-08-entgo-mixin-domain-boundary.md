@@ -2,7 +2,7 @@
 title: "entgo 7편. Mixin으로 반복 필드를 줄이되 도메인을 흐리지 않기"
 description: "entgo Mixin으로 created_at, updated_at, soft delete, tenant id 같은 반복 필드를 다룰 때 중복 제거와 도메인 표현 사이의 균형을 정리한다."
 date: "2026-07-08"
-tags: ["entgo", "Go", "Schema", "Mixin", "Backend"]
+tags: ["entgo","go","schema","mixin","backend"]
 category: "backend"
 series: "entgo로 데이터 모델링하기"
 seriesOrder: 7

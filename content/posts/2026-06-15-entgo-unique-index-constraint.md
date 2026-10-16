@@ -2,7 +2,7 @@
 title: "entgo 5편. Unique, Index, Constraint로 데이터 규칙을 코드에 남기는 법"
 description: "entgo 스키마에서 중복 금지, 조회 패턴, 관계 단위 제약을 Unique와 Index로 표현하는 기준을 정리한다."
 date: "2026-06-15"
-tags: ["entgo", "Go", "Database", "Index", "Backend"]
+tags: ["entgo","go","database","index","backend"]
 category: "backend"
 series: "entgo로 데이터 모델링하기"
 seriesOrder: 5

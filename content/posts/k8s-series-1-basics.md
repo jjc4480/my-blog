@@ -2,7 +2,7 @@
 title: "백엔드 개발자를 위한 쿠버네티스 (1): 기본 개념과 배포 플로우"
 date: "2026-04-21T00:00:00.000Z"
 description: "Pod, Deployment, Service, Ingress가 실제로 어떻게 엮이는지. 그리고 kubectl apply 이후 일어나는 일."
-tags: ["kubernetes", "k8s", "devops", "backend", "infra"]
+tags: ["kubernetes","devops","backend","infra"]
 category: "infra"
 series: "백엔드 개발자를 위한 쿠버네티스"
 seriesOrder: 1

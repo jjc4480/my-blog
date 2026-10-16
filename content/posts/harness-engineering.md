@@ -2,7 +2,7 @@
 title: "하네스 엔지니어링, AI 에이전트에 고삐를 채우는 기술"
 date: "2026-04-13T00:00:00.000Z"
 description: "AI 에이전트를 실무에서 쓰면서 겪는 문제들, 그리고 그걸 구조적으로 해결하는 방법"
-tags: ["ai", "agent", "harness-engineering", "architecture"]
+tags: ["ai","ai-agent","harness-engineering","architecture"]
 category: "ai"
 series: "AI 에이전트 엔지니어링"
 seriesOrder: 1

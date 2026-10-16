@@ -2,7 +2,7 @@
 title: "PostgreSQL bulk upsert의 중복 키와 청크 경계"
 date: "2026-10-12"
 description: "같은 SQL의 중복 키 오류와 여러 청크의 오래된 값 덮어쓰기를 구분하고 입력 정규화, 파라미터 수, 트랜잭션 범위를 정한다."
-tags: ["postgresql", "sql", "bulk", "upsert"]
+tags: ["postgresql","sql","upsert"]
 category: "backend"
 published: true
 ---

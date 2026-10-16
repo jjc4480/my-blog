@@ -1,7 +1,7 @@
 ---
 title: "에이전트 도구 목록과 토큰 비용: pruning, prefetch, CLI 적용 조건"
 date: "2026-05-11"
-tags: ["ai", "agents", "mcp", "github", "automation"]
+tags: ["ai","ai-agent","mcp","github","automation"]
 description: "에이전트 비용은 긴 프롬프트보다 도구 목록과 스키마에서 더 크게 새기 쉽다. GitHub Agentic Workflows 사례를 기준으로 MCP pruning, prefetch, CLI 대체로 토큰 비용을 줄이는 운영 패턴을 정리한다."
 published: true
 category: "ai"

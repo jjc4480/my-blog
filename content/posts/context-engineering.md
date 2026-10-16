@@ -2,7 +2,7 @@
 title: "컨텍스트 엔지니어링, 프롬프트 튜닝 다음에 오는 것"
 date: "2026-04-21T00:00:00.000Z"
 description: "AI 에이전트에게 정보 환경을 설계하는 일. 하네스 엔지니어링 시리즈의 두 번째 글."
-tags: ["ai", "agent", "context-engineering", "claude-code", "architecture"]
+tags: ["ai","ai-agent","context-engineering","claude-code","architecture"]
 category: "ai"
 series: "AI 에이전트 엔지니어링"
 seriesOrder: 2

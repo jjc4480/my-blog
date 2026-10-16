@@ -2,7 +2,7 @@
 title: "Go GraphQL 스택: ent + gqlgen + entgql로 코드 생성 중심 API 만들기"
 date: "2026-04-14T00:00:00.000Z"
 description: "ent ORM과 gqlgen을 entgql로 연결해서 GraphQL API를 코드 생성 기반으로 구축하는 방법. Relay Connection 패턴까지."
-tags: ["go", "graphql", "ent", "gqlgen", "code-generation"]
+tags: ["go","graphql","entgo","gqlgen","code-generation"]
 slug: "go-graphql-ent-gqlgen"
 category: "backend"
 published: true

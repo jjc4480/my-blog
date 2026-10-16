@@ -1,7 +1,7 @@
 ---
 title: "GraphQL vs REST 2026: 논쟁 말고, 진짜 선택 기준"
 date: "2026-04-24"
-tags: ["GraphQL", "REST", "API", "architecture", "Backend"]
+tags: ["graphql","rest","api","architecture","backend"]
 category: "backend"
 description: "GraphQL이 REST보다 낫다는 논쟁은 끝났다. 지금은 언제 무엇을 쓸지가 질문이다. 과도한 패칭, 복수 클라이언트, N+1 비용을 중심으로 2026년 기준 선택 기준을 정리한다."
 published: true

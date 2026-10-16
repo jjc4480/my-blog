@@ -2,7 +2,7 @@
 title: "편집 훅으로 생성 코드 수정과 규칙 위반을 잡기"
 date: "2026-10-12"
 description: "원본과 산출물을 구분하고 편집 전 차단, 편집 후 경고, CI 재생성 검사를 조합한다."
-tags: ["hooks", "codegen", "testing", "agent"]
+tags: ["hooks","code-generation","testing","ai-agent"]
 category: "workflow"
 published: false
 ---

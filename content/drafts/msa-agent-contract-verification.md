@@ -2,7 +2,7 @@
 title: "MSA 변경에서 에이전트의 작업 순서를 계약 중심으로 잡기"
 date: "2026-10-12"
 description: "서비스 의존성, gRPC와 GraphQL 계약, 코드 생성과 통합 검증을 변경 순서에 맞춰 배치한다."
-tags: ["msa", "agent", "grpc", "graphql", "testing"]
+tags: ["microservices","ai-agent","grpc","graphql","testing"]
 category: "workflow"
 published: false
 ---

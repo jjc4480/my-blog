@@ -2,7 +2,7 @@
 title: "React vs Svelte: 반응성, 성능, 생태계 비교"
 date: "2026-04-15T00:00:00.000Z"
 description: "React 19와 Svelte 5를 반응성 모델, 컴포넌트 작성 방식, 런타임 성능, 생태계 네 가지 축으로 비교한다."
-tags: ["react", "svelte", "frontend", "comparison"]
+tags: ["react","svelte","frontend"]
 slug: "react-vs-svelte"
 category: "frontend"
 published: true

@@ -2,7 +2,7 @@
 title: "Codex와 Claude의 공통 설정을 원본 하나에서 생성하기"
 date: "2026-10-12"
 description: "역할과 스킬의 공통 원본을 두고 도구별 설정은 검증 가능한 export 결과로 관리한다."
-tags: ["codex", "claude", "codegen", "agent"]
+tags: ["codex","claude","code-generation","ai-agent"]
 category: "workflow"
 published: false
 ---

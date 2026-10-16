@@ -4,7 +4,7 @@ slug: "why-tests-matter"
 date: "2026-05-13T00:00:00.000Z"
 published: true
 category: "culture"
-tags: ["testing", "vitest", "typescript", "quality", "refactoring", "ai-agent"]
+tags: ["testing","vitest","typescript","refactoring","ai-agent"]
 description: "테스트 코드가 리팩터링 안정성, 회귀 방지, 명세 역할, 협업 효율에 왜 중요한지와 AI agent 시대에 더 중요해지는 이유를 정리합니다."
 ---
 

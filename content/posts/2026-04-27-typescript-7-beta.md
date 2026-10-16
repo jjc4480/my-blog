@@ -3,7 +3,7 @@ title: "TypeScript 7.0 Beta: 10배 빠른 컴파일러의 실제 마이그레이
 date: "2026-04-27"
 published: true
 category: "language"
-tags: ["TypeScript", "JavaScript", "compiler", "migration"]
+tags: ["typescript","javascript","compiler","migration"]
 description: "TypeScript 7.0 Beta — Go 기반 컴파일러, 10배 빠름. 마이그레이션 비용 정리."
 ---
 
