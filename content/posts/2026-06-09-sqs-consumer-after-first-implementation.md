@@ -6,6 +6,8 @@ category: "infra"
 tags: ["go", "backend", "sqs", "consumer", "operations"]
 description: "SQS consumer 구현 후 운영 전에 확인해야 할 polling, 삭제 정책, DLQ, shutdown 지점을 정리합니다."
 slug: "sqs-consumer-after-first-implementation"
+series: "결제와 주문 상태 설계"
+seriesOrder: 4
 ---
 
 ## 구현한 범위

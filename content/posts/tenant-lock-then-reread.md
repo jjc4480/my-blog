@@ -6,6 +6,8 @@ category: "backend"
 tags: ["go", "postgresql", "concurrency", "entgo", "transaction"]
 description: "트리 구조 데이터를 여러 경로에서 고칠 때 PostgreSQL advisory lock으로 조직 단위 잠금을 두고, 잠금 뒤에 다시 읽은 값으로만 판단하도록 바꾼 과정을 정리한다."
 slug: "tenant-lock-then-reread"
+series: "여러 사람이 함께 고치는 문서"
+seriesOrder: 2
 ---
 
 ## 배경

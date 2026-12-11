@@ -6,6 +6,8 @@ category: "backend"
 tags: ["go", "backend", "outbox", "sqs", "architecture"]
 description: "DB 상태 변경과 메시지 큐 발행 사이의 실패 지점을 아웃박스 패턴으로 줄이는 방법을 정리합니다."
 slug: "outbox-between-db-and-queue"
+series: "결제와 주문 상태 설계"
+seriesOrder: 3
 ---
 
 ## 구현한 범위

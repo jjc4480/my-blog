@@ -6,6 +6,8 @@ category: "backend"
 tags: ["go", "backend", "payment", "state-machine", "architecture"]
 description: "결제 전 취소와 결제 후 환불을 같은 상태로 뭉개지 않고 상태 전이를 나누는 이유를 정리합니다."
 slug: "cancel-and-refund-are-different"
+series: "결제와 주문 상태 설계"
+seriesOrder: 2
 ---
 
 ## 취소와 환불은 다른 작업이다

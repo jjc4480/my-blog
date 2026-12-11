@@ -6,6 +6,8 @@ category: "backend"
 tags: ["go", "backend", "architecture", "concurrency", "merge"]
 description: "원본을 복사한 작업본을 고치는 동안 원본도 바뀔 때, 기준본·작업본·최신 원본을 칸 단위로 비교해 충돌을 가리고 반영 계획을 확인하는 방법을 정리한다."
 slug: "three-way-merge-for-draft-documents"
+series: "여러 사람이 함께 고치는 문서"
+seriesOrder: 1
 ---
 
 ## 배경

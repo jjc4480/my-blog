@@ -6,6 +6,8 @@ category: "backend"
 tags: ["go", "graphql", "redis", "websocket", "gqlgen"]
 description: "커밋 뒤에만 발행하기, 채널당 Redis 구독 하나로 묶기, 구독 정리와 재연결의 경합, 재연결을 포기했을 때 구독을 끝내는 방법을 정리한다."
 slug: "graphql-subscription-redis-pubsub-fanout"
+series: "여러 사람이 함께 고치는 문서"
+seriesOrder: 3
 ---
 
 ## 배경

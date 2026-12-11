@@ -6,6 +6,8 @@ category: "backend"
 tags: ["go", "backend", "payment", "webhook", "architecture"]
 description: "브라우저 SDK 성공 응답과 서버 검증, 웹훅의 역할을 나누어 결제 확정 기준을 정리합니다."
 slug: "do-not-confirm-order-from-browser-payment"
+series: "결제와 주문 상태 설계"
+seriesOrder: 1
 ---
 
 ## 브라우저 성공 응답은 확정 근거가 아니다
